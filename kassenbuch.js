@@ -216,8 +216,8 @@ function render() {
     if (stornoed.has(e.id)) tag = '<span class="tag">storniert</span>';
     if (waiting.has(e.id)) tag += '<span class="tag">noch nicht gespeichert</span>';
     const bel = belegNr(e.beleg);
-    h += `<tr class="e${waiting.has(e.id) ? ' wait' : ''}" data-id="${esc(e.id)}"><td class="n hwc">${esc(bel)}</td><td class="hwc">${dShort(e.date)}</td>`
-      + `<td><span class="hwc">${esc(e.text)}</span>${tag}</td>`
+    h += `<tr class="e${waiting.has(e.id) ? ' wait' : ''}" data-id="${esc(e.id)}"><td class="n hwc">${esc(bel)}</td><td class="dt hwc">${dShort(e.date)}</td>`
+      + `<td class="bz"><span class="hwc">${esc(e.text)}</span>${tag}</td>`
       + `<td class="m hwc">${e.ein ? money(e.ein) : ''}</td><td class="m hwc">${e.aus ? money(e.aus) : ''}</td>`
       + `<td class="m hwc${sal < 0 ? ' neg' : ''}">${money(sal)}</td></tr>`;
   });
@@ -246,10 +246,27 @@ function render() {
   if (document.activeElement !== notes) notes.value = S.notes[view] || '';
   $('#notesP').textContent = S.notes[view] || '';
   renderOverview();
+  fitCells($('#page'));
 
   if (S.start) { let n = 1, y = S.start; while (y < view) { y = ymAdd(y, 1); n++; } $('#pg').textContent = 'Seite ' + n; }
   else $('#pg').textContent = '';
 }
+
+// Zahlen, Datum und Belegnummer passen immer ins Kästchen: zu lange Inhalte werden schrittweise kleiner
+function fitCells(root = document) {
+  for (const td of root.querySelectorAll('td.m, td.n, #rows td.dt')) {
+    td.style.fontSize = '';
+    if (!td.textContent || td.scrollWidth <= td.clientWidth) continue;
+    let size = parseFloat(getComputedStyle(td).fontSize);
+    while (td.scrollWidth > td.clientWidth && size > 8) {
+      size -= 0.5;
+      td.style.fontSize = size + 'px';
+    }
+  }
+}
+let fitTimer;
+window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => fitCells(), 100); });
+if (document.fonts) document.fonts.ready.then(() => fitCells());
 
 /* ---------- Übersicht ---------- */
 
@@ -262,6 +279,7 @@ function setMode(m) {
   $('#ov').textContent = m === 'month' ? 'Übersicht' : 'Monatsblatt';
   $('#mon').textContent = m === 'month' ? ymName(view) : 'Übersicht';
   if (m === 'month') render(); else renderOverview();
+  fitCells();
 }
 
 function renderOverview() {
@@ -289,6 +307,7 @@ function renderOverview() {
   if (year) h += yearRow();
   body.innerHTML = h;
   $('#oStand').textContent = money(sal) + ' €';
+  if (mode === 'overview') fitCells($('#ovPage'));
 }
 
 $('#ov').addEventListener('click', () => setMode(mode === 'month' ? 'overview' : 'month'));
