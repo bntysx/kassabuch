@@ -41,6 +41,7 @@ function parseMoney(s) {
   s = String(s || '').trim().replace(/\s|€/g, '');
   if (!s) return NaN;
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // 12.000 = zwölftausend
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return NaN;
   return Math.round(parseFloat(s) * 100);
 }
@@ -211,10 +212,9 @@ function render() {
     if (sal < 0 && !firstNeg) firstNeg = e.date;
     let tag = '';
     if (stornoed.has(e.id)) tag = '<span class="tag">storniert</span>';
-    if (e.stornoOf) tag = '<span class="tag">Storno</span>';
     if (waiting.has(e.id)) tag += '<span class="tag">noch nicht gespeichert</span>';
     const bel = /^\d{4}-\d+$/.test(e.beleg || '') ? e.beleg.slice(5) : (e.beleg || '');
-    h += `<tr class="e${waiting.has(e.id) ? ' wait' : ''}" data-id="${esc(e.id)}"><td class="n">${esc(bel)}</td><td class="hwc">${dShort(e.date)}</td>`
+    h += `<tr class="e${waiting.has(e.id) ? ' wait' : ''}" data-id="${esc(e.id)}"><td class="n hwc">${esc(bel)}</td><td class="hwc">${dShort(e.date)}</td>`
       + `<td><span class="hwc">${esc(e.text)}</span>${tag}</td>`
       + `<td class="m hwc">${e.ein ? money(e.ein) : ''}</td><td class="m hwc">${e.aus ? money(e.aus) : ''}</td>`
       + `<td class="m hwc${sal < 0 ? ' neg' : ''}">${money(sal)}</td></tr>`;
@@ -227,7 +227,7 @@ function render() {
   const page = $('#page');
   page.style.setProperty('--prow', prow.toFixed(2) + 'mm');
   page.style.setProperty('--pz', Math.min(1, (budget + 75) / (rowsTotal * prow + 75)).toFixed(3));
-  page.style.setProperty('--pfs', Math.max(6, Math.min(13, prow * 1.6)).toFixed(1) + 'pt');
+  page.style.setProperty('--pfs', Math.max(6, Math.min(11.5, prow * 1.4)).toFixed(1) + 'pt');
   for (let i = 0; i < empty; i++) h += '<tr class="x"><td class="n"></td><td></td><td></td><td></td><td></td><td></td></tr>';
   $('#rows').innerHTML = h;
 
@@ -386,7 +386,7 @@ $('#sSto').addEventListener('click', () => {
   if (!armed) { armed = true; $('#sSto').textContent = 'Wirklich stornieren?'; return; }
   let d = today();
   if (d < cur.date) d = cur.date;
-  const e = { id: newId(), date: d, text: `Storno${cur.beleg ? ' Beleg ' + cur.beleg : ''}: ${cur.text}`, beleg: '', ein: cur.aus, aus: cur.ein, stornoOf: cur.id, created: Date.now(), device: DEVICE };
+  const e = { id: newId(), date: d, text: `Storno${cur.beleg ? ' ' + cur.beleg : ''}: ${cur.text}`, beleg: '', ein: cur.aus, aus: cur.ein, stornoOf: cur.id, created: Date.now(), device: DEVICE };
   view = ymOf(d);
   $('#dS').close();
   addOp({ t: 'storno', e });

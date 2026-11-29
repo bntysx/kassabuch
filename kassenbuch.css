@@ -49,21 +49,23 @@ a { color: var(--ink); }
 .hd .f button { all: unset; cursor: pointer; display: flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--rule); min-height: 22px; }
 .hd .f button:last-child { border-bottom: 0; }
 .hd .f button:focus-visible { outline: 2px solid var(--ink); }
-.hw { font-family: "Pinyon Script", "Snell Roundhand", "Segoe Script", cursive; -webkit-text-stroke: .35px currentColor; color: var(--ink); font-weight: 400; font-size: 19px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hw { font-family: Kalam, "Segoe Print", "Bradley Hand", cursive; color: var(--ink); font-weight: 400; font-size: 17px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.5px solid var(--line); }
 col.n { width: 3em; } col.d { width: 4.2em; } col.a { width: 6.4em; }
 th { background: var(--head); font-size: 13px; font-weight: 600; padding: 5px 4px; border: 1px solid var(--line); text-align: center; }
 td { border-left: 1px solid var(--line); border-bottom: 1px solid var(--rule); padding: 0 6px; height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-td.n { text-align: center; font-size: 13px; color: var(--muted); }
+td.n { text-align: center; }
 td.m { text-align: right; }
-.hwc { font-family: "Pinyon Script", "Snell Roundhand", "Segoe Script", cursive; -webkit-text-stroke: .35px currentColor; color: var(--ink); font-size: 20px; line-height: 1.1; }
+.hwc { font-family: Kalam, "Segoe Print", "Bradley Hand", cursive; color: var(--ink); font-size: 17px; line-height: 1.2; }
 tbody tr.e, tbody tr.x { cursor: pointer; }
 tbody tr.e:hover td, tbody tr.x:hover td { background: var(--hover); }
 tr.v td { height: 28px; font-size: 13px; font-weight: 600; color: var(--muted); }
 tr.v td.l { text-align: right; }
-tr.v td.hwc { font-size: 20px; font-weight: 400; color: var(--ink); }
+tr.v td.hwc { font-size: 17px; font-weight: 400; color: var(--ink); }
 tr.wait td { opacity: .6; }
+
+.tag { white-space: nowrap; display: inline-block; }
 .tag, .bl { font-family: "Barlow Semi Condensed", sans-serif; font-size: 12px; color: var(--muted); margin-left: 6px; }
 td.neg { color: var(--neg); }
 tfoot td { border-top: 1.5px solid var(--line); height: 36px; }
@@ -71,7 +73,7 @@ tfoot td.g { background: var(--bar); color: #fff; font-weight: 600; font-size: 1
 
 .warn { margin: 10px 0 0; color: var(--neg); font-size: 15px; }
 .notes { margin-top: 14px; width: 100%; min-height: 118px; border: 0; resize: vertical; padding: 0 4px;
-  font-family: "Pinyon Script", "Snell Roundhand", "Segoe Script", cursive; -webkit-text-stroke: .35px currentColor; color: var(--ink); font-size: 16px; line-height: 29px;
+  font-family: Kalam, "Segoe Print", "Bradley Hand", cursive; color: var(--ink); font-size: 16px; line-height: 29px;
   background: transparent linear-gradient(to bottom, transparent 28px, var(--rule) 28px) 0 0 / 100% 29px local; }
 .notes:focus-visible { outline-offset: 4px; }
 /* Übersicht */
@@ -84,8 +86,9 @@ tr.o { cursor: pointer; }
 tr.o:hover td { background: var(--hover); }
 tr.o.cur td:first-child { box-shadow: inset 3px 0 0 var(--ink); }
 tr.ys td { background: var(--head); font-weight: 600; font-size: 14px; border-top: 1.5px solid var(--line); }
-tr.ys td.hwc { font-size: 20px; font-weight: 400; }
+tr.ys td.hwc { font-size: 17px; font-weight: 400; }
 .notesp { display: none; }
+.sm { display: none; }
 .foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 13px; color: var(--muted); }
 #status.bad { color: var(--neg); }
 .hint { font-size: 14px; color: var(--muted); margin: 14px 2px 0; max-width: 72ch; }
@@ -121,15 +124,18 @@ textarea.in { font-size: 13px; }
 
 @media (max-width: 600px) {
   table { font-size: 14px; }
-  col.n { width: 2.3em; } col.d { width: 3.3em; } col.a { width: 4.3em; } .ovt col.c { width: 3em; }
+  col.n { width: 2.5em; } col.d { width: 3em; } col.a { width: 4.45em; } .ovt col.c { width: 3em; }
   th.n { font-size: 10px; }
-  td { padding: 0 3px; } td.n { font-size: 11px; padding-right: 3px; }
-  .hwc, tr.v td.hwc, tr.ys td.hwc { font-size: 15px; } .hw { font-size: 17px; }
-  th { font-size: 11px; padding: 4px 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td { padding: 0 3px; } td.n { padding: 0 1px; }
+  #rows td:nth-child(3) { white-space: normal; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; line-height: 1.15; padding-block: 4px; }
+  .hwc, tr.v td.hwc, tr.ys td.hwc { font-size: 14px; } .hw { font-size: 16px; }
+  .tag { font-size: 10px; margin-left: 3px; }
+  th { font-size: 10px; padding: 4px 1px; overflow: hidden; text-overflow: clip; white-space: nowrap; }
   tfoot td.g { padding-left: 8px; font-size: 13px; }
   .hd { grid-template-columns: 1fr; } .hd .t { border-right: 0; border-bottom: 1px solid var(--rule); }
   .nav { width: 100%; justify-content: space-between; } .nav h1 { font-size: 20px; min-width: 0; }
   .acts { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .lg { display: none; } .sm { display: inline; }
   .acts .b { font-size: 13px; padding: 0 2px; }
   .acts .b { padding: 0 6px; }
   #add { grid-column: 1 / -1; }
@@ -158,13 +164,12 @@ textarea.in { font-size: 13px; }
   #page tbody td { height: var(--prow, 8mm); padding-top: 0; padding-bottom: 0; line-height: 1; font-size: calc(var(--pfs, 13pt) * .62); }
   #page tbody .tag { font-size: 1em; }
   #page .hwc { font-size: var(--pfs, 13pt); }
-  #page td.n { font-size: calc(var(--pfs, 13pt) * .6); }
   tr.v td { height: 6mm !important; font-size: 8.5pt; }
   tfoot td { height: 8mm !important; }
   tfoot td.g { font-size: 9pt; }
   .warn { font-size: 9pt; margin-top: 2mm; }
   .notesp { display: block; margin-top: 3mm; min-height: 21mm; max-height: 28mm; overflow: hidden; padding: 0 1mm;
-    font-family: "Pinyon Script", cursive; color: var(--ink); font-size: 13pt; line-height: 7mm; white-space: pre-wrap;
+    font-family: Kalam, "Segoe Print", "Bradley Hand", cursive; color: var(--ink); font-size: 11pt; line-height: 7mm; white-space: pre-wrap;
     background: linear-gradient(to bottom, transparent calc(7mm - 1px), var(--rule) calc(7mm - 1px)) 0 0 / 100% 7mm; }
   .foot { margin-top: 2mm; font-size: 8pt; }
   tbody tr.e:hover td, tr.o:hover td { background: none; }
