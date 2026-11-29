@@ -30,6 +30,8 @@ const dShort = (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
 const dLong = (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const yearOf = (d) => d.slice(0, 4);
+// Belegnummer ohne Jahr und ohne führende Nullen: 2026-001 → 1
+const belegNr = (b) => (/^\d{4}-\d+$/.test(b || '') ? String(parseInt(b.slice(5), 10)) : (b || ''));
 const newId = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 function money(c) {
@@ -64,7 +66,7 @@ let pending = store.get('pending', []); // Änderungen, die noch nicht auf GitHu
 let S = clone(EMPTY); // was angezeigt wird: remote + pending
 let view = ymOf(today());
 
-// Nächste freie Belegnummer im Jahr, z. B. 2026-008
+// Nächste freie Belegnummer im Jahr, gespeichert als 2026-8, angezeigt als 8
 function nextBeleg(entries, year) {
   let max = 0;
   for (const e of entries) {
@@ -73,7 +75,7 @@ function nextBeleg(entries, year) {
       if (n > max) max = n;
     }
   }
-  return `${year}-${String(max + 1).padStart(3, '0')}`;
+  return `${year}-${max + 1}`;
 }
 
 // Wendet Änderungen auf einen Stand an. Doppelte oder nicht mehr gültige Änderungen werden übersprungen.
@@ -123,7 +125,7 @@ function commitMessage(ops) {
   const op = ops[0];
   const e = op.e;
   if (op.t === 'add') return `Buchung ${dLong(e.date)}: ${e.text} ${e.ein ? '+' + money(e.ein) : '−' + money(e.aus)} € (${DEVICE})`;
-  if (op.t === 'del') return `Buchung gelöscht: ${op.beleg ? 'Beleg ' + op.beleg + ', ' : ''}${dLong(op.date)} ${op.text} ${op.betrag} € (${DEVICE})`;
+  if (op.t === 'del') return `Buchung gelöscht: ${op.beleg ? 'Beleg ' + belegNr(op.beleg) + ', ' : ''}${dLong(op.date)} ${op.text} ${op.betrag} € (${DEVICE})`;
   if (op.t === 'reset') return `Kassenbuch geleert (${DEVICE})`;
   if (op.t === 'storno') return `${e.text} ${e.ein ? '+' + money(e.ein) : '−' + money(e.aus)} € (${DEVICE})`;
   if (op.t === 'note') return `Notiz ${ymName(op.ym)} (${DEVICE})`;
@@ -213,7 +215,7 @@ function render() {
     let tag = '';
     if (stornoed.has(e.id)) tag = '<span class="tag">storniert</span>';
     if (waiting.has(e.id)) tag += '<span class="tag">noch nicht gespeichert</span>';
-    const bel = /^\d{4}-\d+$/.test(e.beleg || '') ? e.beleg.slice(5) : (e.beleg || '');
+    const bel = belegNr(e.beleg);
     h += `<tr class="e${waiting.has(e.id) ? ' wait' : ''}" data-id="${esc(e.id)}"><td class="n hwc">${esc(bel)}</td><td class="hwc">${dShort(e.date)}</td>`
       + `<td><span class="hwc">${esc(e.text)}</span>${tag}</td>`
       + `<td class="m hwc">${e.ein ? money(e.ein) : ''}</td><td class="m hwc">${e.aus ? money(e.aus) : ''}</td>`
@@ -334,7 +336,7 @@ function openNew() {
 $('#add').addEventListener('click', openNew);
 function belegHint() {
   const d = $('#eDat').value;
-  $('#eBel').textContent = /^\d{4}/.test(d) ? `Beleg-Nr. ${nextBeleg(S.entries, yearOf(d))} wird automatisch vergeben.` : '';
+  $('#eBel').textContent = /^\d{4}/.test(d) ? `Beleg-Nr. ${belegNr(nextBeleg(S.entries, yearOf(d)))} wird automatisch vergeben.` : '';
 }
 $('#eDat').addEventListener('input', belegHint);
 $('#fE').addEventListener('submit', (ev) => {
@@ -368,7 +370,7 @@ $('#rows').addEventListener('click', (ev) => {
     ['Datum', dLong(cur.date)],
     ['Art', cur.ein ? 'Einnahme' : 'Ausgabe'],
     ['Betrag', money(cur.ein || cur.aus) + ' €'],
-    ['Beleg-Nr.', cur.beleg || '—'],
+    ['Beleg-Nr.', cur.beleg ? belegNr(cur.beleg) + (/^\d{4}-/.test(cur.beleg) ? ` (${cur.beleg.slice(0, 4)})` : '') : '—'],
     ['Erfasst am', new Date(cur.created).toLocaleString('de-AT') + (cur.device ? ` (${cur.device})` : '')],
   ];
   $('#sDl').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
@@ -386,7 +388,7 @@ $('#sSto').addEventListener('click', () => {
   if (!armed) { armed = true; $('#sSto').textContent = 'Wirklich stornieren?'; return; }
   let d = today();
   if (d < cur.date) d = cur.date;
-  const e = { id: newId(), date: d, text: `Storno${cur.beleg ? ' ' + cur.beleg : ''}: ${cur.text}`, beleg: '', ein: cur.aus, aus: cur.ein, stornoOf: cur.id, created: Date.now(), device: DEVICE };
+  const e = { id: newId(), date: d, text: `Storno Beleg ${belegNr(cur.beleg) || '?'}: ${cur.text}`, beleg: '', ein: cur.aus, aus: cur.ein, stornoOf: cur.id, created: Date.now(), device: DEVICE };
   view = ymOf(d);
   $('#dS').close();
   addOp({ t: 'storno', e });
@@ -460,7 +462,7 @@ $('#csv').addEventListener('click', () => {
   const lines = ['Nr;Datum;Bezeichnung;Beleg-Nr.;Einnahmen;Ausgaben;Saldo;Erfasst', ';;Vortrag;;;;' + money(sal) + ';'];
   list.forEach((e, i) => {
     sal += e.ein - e.aus;
-    lines.push([i + 1, dLong(e.date), q(e.text), q(e.beleg || ''), e.ein ? money(e.ein) : '', e.aus ? money(e.aus) : '', money(sal), new Date(e.created).toLocaleString('de-AT')].join(';'));
+    lines.push([i + 1, dLong(e.date), q(e.text), q(belegNr(e.beleg)), e.ein ? money(e.ein) : '', e.aus ? money(e.aus) : '', money(sal), new Date(e.created).toLocaleString('de-AT')].join(';'));
   });
   const txt = lines.join('\r\n').replace(/−/g, '-');
   try {
