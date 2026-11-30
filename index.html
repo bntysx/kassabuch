@@ -16,9 +16,9 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Kalam:wght@400;700&display=swap">
-  <link rel="stylesheet" href="kassenbuch.css?v=9">
-  <script type="module" src="kassenbuch.js?v=9"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Chakra+Petch:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap">
+  <link rel="stylesheet" href="kassenbuch.css?v=10">
+  <script type="module" src="kassenbuch.js?v=10"></script>
 </head>
 <body>
 
@@ -148,6 +148,12 @@
       <label class="fl"><span data-l="owner">Unternehmen</span><input class="in" id="cFirma" maxlength="60" autocomplete="organization"></label>
       <label class="fl"><span>Erster Monat des <span data-l="titleGen">Kassenbuchs</span></span><input class="in" type="month" id="cStart"></label>
       <label class="fl"><span data-l="startL">Anfangsbestand Kassa in €</span><input class="in" id="cBet" inputmode="decimal" placeholder="0,00"></label>
+      <div class="fl"><span>Aussehen</span>
+        <div class="seg" role="radiogroup" aria-label="Aussehen">
+          <label><input type="radio" name="look" value="cyber"> Cyberpunk</label>
+          <label><input type="radio" name="look" value="buch"> Buch</label>
+        </div>
+      </div>
       <p class="small" id="cLock"></p>
       <p class="err" id="cErr"></p>
       <div class="row"><button type="button" class="b" data-close>Abbrechen</button><button class="b p">Übernehmen</button></div>

@@ -553,6 +553,19 @@ $('#csv').addEventListener('click', () => {
 
 $('#print').addEventListener('click', () => window.print());
 
+/* ---------- Aussehen: Cyberpunk (Standard) oder Buch ---------- */
+
+function applyLook(look) {
+  document.documentElement.dataset.style = look;
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = look === 'cyber' ? '#07090b' : '#555a5f';
+  for (const r of document.querySelectorAll('input[name=look]')) r.checked = r.value === look;
+}
+applyLook(store.get('look', 'cyber'));
+for (const r of document.querySelectorAll('input[name=look]')) {
+  r.addEventListener('change', () => { store.set('look', r.value); applyLook(r.value); fitCells(); });
+}
+
 /* ---------- Bücher wählen ---------- */
 
 function applyLabels() {

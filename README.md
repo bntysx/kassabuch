@@ -1,6 +1,6 @@
-# Kassenbuch
+# Kassenbuch und Sparbuch
 
-Kassenbuch im Stil des gedruckten A5-Kassenbuchs, ein Blatt pro Monat, für PC und iPhone. Die App läuft auf GitHub Pages. Die Buchungen liegen im privaten Repo `bntysx/kassabuchdaten` in der Datei `.kassenbuch/kassenbuch.json`. Dieses Repo enthält nur den Programmcode, keine Buchungen und keine Schlüssel.
+Zwei Bücher in einer App, ein Blatt pro Monat, für PC und iPhone. Oben wählst du zwischen **Kassenbuch** und **Sparbuch**. Aussehen: Cyberpunk (Standard) oder Buch, umschaltbar unter Einstellungen. Gedruckt wird immer das helle Blatt. Die App läuft auf GitHub Pages. Die Buchungen liegen im privaten Repo `bntysx/kassabuchdaten`: `.kassenbuch/kassenbuch.json` und `.kassenbuch/sparbuch.json`. Dieses Repo enthält nur den Programmcode, keine Buchungen und keine Schlüssel.
 
 App-Adresse: https://bntysx.github.io/kassabuch/
 
