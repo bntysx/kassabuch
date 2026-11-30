@@ -34,7 +34,7 @@ App-Adresse: https://bntysx.github.io/kassabuch/
 
 ## Bedienung
 
-- **Buchung eintragen** oder auf eine leere Zeile tippen. Die Belegnummer wird automatisch fortlaufend vergeben (1, 2, 3 …) und beginnt jedes Jahr wieder bei 1.
+- **Buchung eintragen** oder auf eine leere Zeile tippen. Die Buchungen stehen immer nach Datum geordnet. Die Belegnummer ergibt sich aus dieser Reihenfolge (1, 2, 3 …) und beginnt jedes Jahr wieder bei 1. Trägst du eine Buchung nach oder löschst eine, rücken die Nummern danach automatisch nach.
 - Auf eine Buchung tippen: Details, **Stornieren** (Gegenbuchung, Original bleibt stehen) oder **Löschen**.
 - **Einstellungen → Alle Buchungen löschen** leert das ganze Kassenbuch.
 - **Übersicht:** alle Monate mit Anzahl der Buchungen, Einnahmen, Ausgaben, Kassastand und Jahressumme. Auf einen Monat tippen öffnet das Blatt.

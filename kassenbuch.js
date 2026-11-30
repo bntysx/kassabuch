@@ -30,8 +30,6 @@ const dShort = (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
 const dLong = (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const yearOf = (d) => d.slice(0, 4);
-// Belegnummer ohne Jahr und ohne führende Nullen: 2026-001 → 1
-const belegNr = (b) => (/^\d{4}-\d+$/.test(b || '') ? String(parseInt(b.slice(5), 10)) : (b || ''));
 const newId = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 function money(c) {
@@ -66,20 +64,20 @@ let pending = store.get('pending', []); // Änderungen, die noch nicht auf GitHu
 let S = clone(EMPTY); // was angezeigt wird: remote + pending
 let view = ymOf(today());
 
-// Nächste freie Belegnummer im Jahr, gespeichert als 2026-8, angezeigt als 8
-function nextBeleg(entries, year) {
-  let max = 0;
-  for (const e of entries) {
-    if (e.beleg && e.beleg.startsWith(year + '-')) {
-      const n = parseInt(e.beleg.slice(5), 10);
-      if (n > max) max = n;
-    }
+// Belegnummern werden nicht gespeichert, sondern immer aus der Reihenfolge nach Datum berechnet:
+// pro Jahr fortlaufend ab 1. Wird eine Buchung nachgetragen oder gelöscht, rücken die Nummern nach.
+const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.created - b.created);
+function belegMap(entries) {
+  const map = new Map(), count = {};
+  for (const e of [...entries].sort(byDate)) {
+    const y = yearOf(e.date);
+    count[y] = (count[y] || 0) + 1;
+    map.set(e.id, count[y]);
   }
-  return `${year}-${max + 1}`;
+  return map;
 }
 
 // Wendet Änderungen auf einen Stand an. Doppelte oder nicht mehr gültige Änderungen werden übersprungen.
-// Belegnummern werden erst hier vergeben, damit sie auch nach dem Zusammenführen zweier Geräte fortlaufend bleiben.
 function applyOps(base, ops) {
   let d = clone(base);
   d.entries = d.entries || [];
@@ -87,12 +85,12 @@ function applyOps(base, ops) {
   for (const op of ops) {
     if (op.t === 'add') {
       if (d.start && ymOf(op.e.date) >= d.start && !d.entries.some((e) => e.id === op.e.id)) {
-        d.entries.push({ ...op.e, beleg: op.e.beleg || nextBeleg(d.entries, yearOf(op.e.date)) });
+        d.entries.push(op.e);
       }
     } else if (op.t === 'storno') {
       const orig = d.entries.some((e) => e.id === op.e.stornoOf);
       const done = d.entries.some((e) => e.stornoOf === op.e.stornoOf);
-      if (orig && !done) d.entries.push({ ...op.e, beleg: op.e.beleg || nextBeleg(d.entries, yearOf(op.e.date)) });
+      if (orig && !done) d.entries.push(op.e);
     } else if (op.t === 'del') {
       d.entries = d.entries.filter((e) => e.id !== op.id);
     } else if (op.t === 'reset') {
@@ -125,7 +123,7 @@ function commitMessage(ops) {
   const op = ops[0];
   const e = op.e;
   if (op.t === 'add') return `Buchung ${dLong(e.date)}: ${e.text} ${e.ein ? '+' + money(e.ein) : '−' + money(e.aus)} € (${DEVICE})`;
-  if (op.t === 'del') return `Buchung gelöscht: ${op.beleg ? 'Beleg ' + belegNr(op.beleg) + ', ' : ''}${dLong(op.date)} ${op.text} ${op.betrag} € (${DEVICE})`;
+  if (op.t === 'del') return `Buchung gelöscht: ${op.beleg ? 'Beleg ' + op.beleg + ', ' : ''}${dLong(op.date)} ${op.text} ${op.betrag} € (${DEVICE})`;
   if (op.t === 'reset') return `Kassenbuch geleert (${DEVICE})`;
   if (op.t === 'storno') return `${e.text} ${e.ein ? '+' + money(e.ein) : '−' + money(e.aus)} € (${DEVICE})`;
   if (op.t === 'note') return `Notiz ${ymName(op.ym)} (${DEVICE})`;
@@ -195,7 +193,7 @@ function status(t, bad = false) {
   if (!bad) stT = setTimeout(() => { s.textContent = ''; }, 5000);
 }
 
-const sorted = () => [...S.entries].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.created - b.created));
+const sorted = () => [...S.entries].sort(byDate);
 function vortrag(ym) { let v = S.betrag || 0; for (const e of S.entries) if (ymOf(e.date) < ym) v += e.ein - e.aus; return v; }
 
 function render() {
@@ -206,6 +204,7 @@ function render() {
   const waiting = new Set(pending.filter((o) => o.e).map((o) => o.e.id));
   const stornoed = new Set(S.entries.filter((e) => e.stornoOf).map((e) => e.stornoOf));
   const list = sorted().filter((e) => ymOf(e.date) === view);
+  const nums = belegMap(S.entries);
   let sal = S.start ? vortrag(view) : 0, ein = 0, aus = 0, firstNeg = null;
 
   let h = `<tr class="v"><td class="n"></td><td colspan="4" class="l">${S.start ? 'Vortrag:' : 'Noch nicht eingerichtet'}</td><td class="m hwc">${S.start ? money(sal) : ''}</td></tr>`;
@@ -215,7 +214,7 @@ function render() {
     let tag = '';
     if (stornoed.has(e.id)) tag = '<span class="tag">storniert</span>';
     if (waiting.has(e.id)) tag += '<span class="tag">noch nicht gespeichert</span>';
-    const bel = belegNr(e.beleg);
+    const bel = String(nums.get(e.id) || '');
     h += `<tr class="e${waiting.has(e.id) ? ' wait' : ''}" data-id="${esc(e.id)}"><td class="n hwc">${esc(bel)}</td><td class="dt hwc">${dShort(e.date)}</td>`
       + `<td class="bz"><span class="hwc">${esc(e.text)}</span>${tag}</td>`
       + `<td class="m hwc">${e.ein ? money(e.ein) : ''}</td><td class="m hwc">${e.aus ? money(e.aus) : ''}</td>`
@@ -378,7 +377,11 @@ function openNew() {
 $('#add').addEventListener('click', openNew);
 function belegHint() {
   const d = $('#eDat').value;
-  $('#eBel').textContent = /^\d{4}/.test(d) ? `Beleg-Nr. ${belegNr(nextBeleg(S.entries, yearOf(d)))} wird automatisch vergeben.` : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { $('#eBel').textContent = ''; return; }
+  const same = S.entries.filter((e) => yearOf(e.date) === yearOf(d));
+  const nr = same.filter((e) => e.date <= d).length + 1;
+  const later = same.some((e) => e.date > d);
+  $('#eBel').textContent = `Beleg-Nr. ${nr}` + (later ? '. Die Belege danach rücken um eins weiter.' : ' wird automatisch vergeben.');
 }
 $('#eDat').addEventListener('input', belegHint);
 $('#fE').addEventListener('submit', (ev) => {
@@ -412,7 +415,7 @@ $('#rows').addEventListener('click', (ev) => {
     ['Datum', dLong(cur.date)],
     ['Art', cur.ein ? 'Einnahme' : 'Ausgabe'],
     ['Betrag', money(cur.ein || cur.aus) + ' €'],
-    ['Beleg-Nr.', cur.beleg ? belegNr(cur.beleg) + (/^\d{4}-/.test(cur.beleg) ? ` (${cur.beleg.slice(0, 4)})` : '') : '—'],
+    ['Beleg-Nr.', `${belegMap(S.entries).get(cur.id)} (${yearOf(cur.date)})`],
     ['Erfasst am', new Date(cur.created).toLocaleString('de-AT') + (cur.device ? ` (${cur.device})` : '')],
   ];
   $('#sDl').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
@@ -430,7 +433,7 @@ $('#sSto').addEventListener('click', () => {
   if (!armed) { armed = true; $('#sSto').textContent = 'Wirklich stornieren?'; return; }
   let d = today();
   if (d < cur.date) d = cur.date;
-  const e = { id: newId(), date: d, text: `Storno Beleg ${belegNr(cur.beleg) || '?'}: ${cur.text}`, beleg: '', ein: cur.aus, aus: cur.ein, stornoOf: cur.id, created: Date.now(), device: DEVICE };
+  const e = { id: newId(), date: d, text: `Storno: ${cur.text} vom ${dShort(cur.date)}`, beleg: '', ein: cur.aus, aus: cur.ein, stornoOf: cur.id, created: Date.now(), device: DEVICE };
   view = ymOf(d);
   $('#dS').close();
   addOp({ t: 'storno', e });
@@ -439,7 +442,7 @@ $('#sSto').addEventListener('click', () => {
 $('#sDel').addEventListener('click', () => {
   if (!delArmed) { delArmed = true; $('#sDel').textContent = 'Wirklich löschen?'; return; }
   $('#dS').close();
-  addOp({ t: 'del', id: cur.id, text: cur.text, beleg: cur.beleg || '', date: cur.date, betrag: (cur.ein ? '+' : '−') + money(cur.ein || cur.aus) });
+  addOp({ t: 'del', id: cur.id, text: cur.text, beleg: String(belegMap(S.entries).get(cur.id) || ''), date: cur.date, betrag: (cur.ein ? '+' : '−') + money(cur.ein || cur.aus) });
 });
 
 // Einstellungen
@@ -504,10 +507,11 @@ $('#csv').addEventListener('click', () => {
   const q = (s) => { s = String(s); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const list = sorted().filter((e) => ymOf(e.date) === view);
   let sal = S.start ? vortrag(view) : 0;
-  const lines = ['Nr;Datum;Bezeichnung;Beleg-Nr.;Einnahmen;Ausgaben;Saldo;Erfasst', ';;Vortrag;;;;' + money(sal) + ';'];
-  list.forEach((e, i) => {
+  const nums = belegMap(S.entries);
+  const lines = ['Beleg-Nr.;Datum;Bezeichnung;Einnahmen;Ausgaben;Saldo;Erfasst', ';;Vortrag;;;' + money(sal) + ';'];
+  list.forEach((e) => {
     sal += e.ein - e.aus;
-    lines.push([i + 1, dLong(e.date), q(e.text), q(belegNr(e.beleg)), e.ein ? money(e.ein) : '', e.aus ? money(e.aus) : '', money(sal), new Date(e.created).toLocaleString('de-AT')].join(';'));
+    lines.push([nums.get(e.id), dLong(e.date), q(e.text), e.ein ? money(e.ein) : '', e.aus ? money(e.aus) : '', money(sal), new Date(e.created).toLocaleString('de-AT')].join(';'));
   });
   const txt = lines.join('\r\n').replace(/−/g, '-');
   try {
