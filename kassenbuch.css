@@ -351,9 +351,23 @@ textarea.in { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { [data-style=cyber] .ghost, [data-style=cyber] .page.in, [data-style=cyber] .cover.open { animation: none !important; } }
 
-/* Druck im Cyberpunk-Aussehen: dunkles Datenblatt, nur das gewählte Buch */
+/* Druck im Cyberpunk-Aussehen: weißes Papier, schwarze Schrift, Neonfarbe nur als Akzent.
+   Nur das gewählte Buch, ohne Reiter und Knöpfe. */
 @media print {
-  html[data-style=cyber], [data-style=cyber] body { background: #07090b; border-top: 0; }
+  :root[data-style=cyber] {
+    color-scheme: light;
+    --desk: #fff; --paper: #fff; --rule: #cfd4d9; --line: #7d858d; --head: #f1f3f5;
+    --ink: #111417; --print: #111417; --muted: #555d65; --in: #00727a; --out: #b0124f; --neg: #c0182f;
+    --accd: #8f8600;
+  }
+  :root[data-style=cyber][data-book=sparbuch] { --accd: #00828a; }
+  html[data-style=cyber], [data-style=cyber] body { background: #fff; border-top: 0; color: var(--ink); }
+  [data-style=cyber] .hd .t { color: var(--ink); box-shadow: inset 6px 0 0 var(--acc); }
+  [data-style=cyber] th { border-bottom: 2px solid var(--acc); color: var(--ink); }
+  [data-style=cyber] td.n.hwc { color: var(--accd); font-weight: 600; }
+  [data-style=cyber] tr.v td.hwc, [data-style=cyber] tfoot td:last-child { color: var(--ink); font-weight: 600; }
+  [data-style=cyber] tfoot td { border-top: 2px solid var(--ink); }
+  [data-style=cyber] .hw { color: var(--ink); }
   [data-style=cyber] .book > .page { padding: 7mm 7mm 4mm; border-top-width: 3px; }
   [data-style=cyber] .hd .t { font-size: 22pt; }
   [data-style=cyber] .hd .f button { font-size: 8pt; }
