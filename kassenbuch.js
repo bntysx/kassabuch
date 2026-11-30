@@ -48,7 +48,7 @@ function parseMoney(s) {
 function errorText(e) {
   switch (e && e.status) {
     case 0: return 'Keine Verbindung zum Internet.';
-    case 401: return 'Der Token ist ungültig oder abgelaufen.';
+    case 401: return 'Der Token ist ungültig oder abgelaufen. Erstelle auf GitHub einen neuen Token und verbinde dich damit.';
     case 403: return 'Der Token hat dafür keine Berechtigung (nötig: Contents – Lesen und Schreiben).';
     case 404: return 'Repo nicht gefunden. Stimmen Konto und Repo-Name, und darf der Token darauf zugreifen?';
     default: return (e && e.message) || 'Unbekannter Fehler.';
@@ -197,6 +197,7 @@ async function doSync() {
       }
     }
     recompute();
+    checkExpiry();
     status(pending.length ? `${pending.length} Änderung(en) warten auf Speicherung` : 'Auf GitHub gespeichert', !!pending.length);
     if (!S.start && !document.querySelector('dialog[open]')) openSet(true);
   } catch (e) {
@@ -247,7 +248,7 @@ function render() {
   const empty = Math.max(3, 22 - list.length);
   // Druck: Zeilenhöhe so wählen, dass das Blatt immer auf eine A4-Seite passt
   const rowsTotal = list.length + empty + 1;
-  const budget = 200; // mm für die Tabellenzeilen auf A4
+  const budget = document.documentElement.dataset.style === 'cyber' ? 196 : 200; // mm für die Tabellenzeilen auf A4
   const prow = Math.max(3.6, Math.min(8.6, budget / rowsTotal));
   const page = $('#page');
   page.style.setProperty('--prow', prow.toFixed(2) + 'mm');
@@ -485,6 +486,8 @@ function openSet(first) {
   $('#cReset').textContent = 'Alle Buchungen löschen';
   $('#cReset').hidden = !has;
   resetArmed = false;
+  $('#cExp').value = tokenExpiry();
+  $('#cExpInfo').textContent = tokenExpiry() ? '30 Tage vorher erscheint oben ein Hinweis.' : 'Ablaufdatum vom Token eintragen, dann erinnert dich das Kassenbuch rechtzeitig.';
   $('#cConn').textContent = repo ? `Gespeichert in ${repo.owner}/${repo.repo}, Datei ${book.path}` : '';
   if (!$('#dC').open) $('#dC').showModal();
 }
@@ -563,8 +566,36 @@ function applyLook(look) {
 }
 applyLook(store.get('look', 'cyber'));
 for (const r of document.querySelectorAll('input[name=look]')) {
-  r.addEventListener('change', () => { store.set('look', r.value); applyLook(r.value); fitCells(); });
+  r.addEventListener('change', () => { store.set('look', r.value); applyLook(r.value); render(); });
 }
+
+/* ---------- Ablauf des GitHub-Tokens ---------- */
+// Das Datum kommt von GitHub (wenn mitgeschickt) oder wird unter Einstellungen eingetragen.
+// 30 Tage vorher erscheint oben ein Hinweis.
+
+function tokenExpiry() {
+  const manual = store.get('tokenExp', '');
+  if (manual) return manual;
+  const fromGh = repo && repo.tokenExpires ? String(repo.tokenExpires).slice(0, 10) : '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(fromGh) ? fromGh : '';
+}
+function checkExpiry() {
+  const el = $('#tokWarn');
+  const exp = tokenExpiry();
+  if (!exp) { el.hidden = true; return; }
+  const days = Math.ceil((new Date(exp + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000);
+  if (days > 30) { el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = days > 0
+    ? `Dein GitHub-Token läuft am ${dLong(exp)} ab (noch ${days} ${days === 1 ? 'Tag' : 'Tage'}). Auf GitHub unter Settings → Developer settings → Fine-grained tokens beim Token „Regenerate token“ wählen, dann hier Einstellungen → Verbindung trennen und mit dem neuen Token verbinden.`
+    : `Dein GitHub-Token ist am ${dLong(exp)} abgelaufen. Erstelle auf GitHub einen neuen Token und verbinde dich damit neu.`;
+}
+$('#cExp').addEventListener('change', () => {
+  const v = $('#cExp').value;
+  if (v) store.set('tokenExp', v); else store.del('tokenExp');
+  checkExpiry();
+  $('#cExpInfo').textContent = v ? '30 Tage vorher erscheint oben ein Hinweis.' : '';
+});
 
 /* ---------- Bücher wählen ---------- */
 

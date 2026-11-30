@@ -43,6 +43,9 @@ a { color: var(--ink); }
 
 .wrap { max-width: 900px; margin: 0 auto; padding: max(env(safe-area-inset-top), clamp(14px, 3vw, 32px)) max(3vw, 10px, env(safe-area-inset-right)) 48px max(3vw, 10px, env(safe-area-inset-left)); }
 
+.banner { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--neg); color: var(--neg); background: var(--paper); font-size: 15px; line-height: 1.45; }
+[data-style=cyber] .banner { clip-path: var(--cut-s); border-left-width: 1px; }
+
 /* Monatsleiste */
 .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .nav { display: flex; align-items: center; gap: 4px; }
@@ -215,7 +218,7 @@ textarea.in { font-size: 13px; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { background: #fff; height: auto; }
   .wrap { padding: 0 !important; max-width: none; }
-  .bar, .hint, #status, .notes { display: none !important; }
+  .shelf, .bar, .hint, #status, .notes, dialog, .banner { display: none !important; }
   .page, .book > .page { box-shadow: none; padding: 0; break-inside: avoid; page-break-inside: avoid; zoom: var(--pz, 1); background-image: none; }
   .book { background: none; box-shadow: none; padding: 0; }
   .book .spiral, .ghost, #lock { display: none !important; }
@@ -239,9 +242,9 @@ textarea.in { font-size: 13px; }
 }
 
 /* ===================== Cyberpunk =====================
-   Bildschirm-Aussehen (Standard). Gedruckt wird immer das helle Blatt oben.
+   Standard-Aussehen, am Bildschirm und im Druck. Im Aussehen „Buch“ wird das helle Blatt gedruckt.
    Kassenbuch leuchtet gelb, Sparbuch türkis. Abgeschrägte Ecken statt Rundungen. */
-@media screen {
+@media screen, print {
   :root[data-style=cyber] {
     color-scheme: dark;
     --acc: #f2e94e; --acc2: #2de2e6; --in: #2de2e6; --out: #ff5c8a;
@@ -347,3 +350,21 @@ textarea.in { font-size: 13px; }
   [data-style=cyber] .hwc, [data-style=cyber] tr.v td.hwc { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { [data-style=cyber] .ghost, [data-style=cyber] .page.in, [data-style=cyber] .cover.open { animation: none !important; } }
+
+/* Druck im Cyberpunk-Aussehen: dunkles Datenblatt, nur das gewählte Buch */
+@media print {
+  html[data-style=cyber], [data-style=cyber] body { background: #07090b; border-top: 0; }
+  [data-style=cyber] .book > .page { padding: 7mm 7mm 4mm; border-top-width: 3px; }
+  [data-style=cyber] .hd .t { font-size: 22pt; }
+  [data-style=cyber] .hd .f button { font-size: 8pt; }
+  [data-style=cyber] .hw { font-size: 12pt; }
+  [data-style=cyber] th { font-size: 7.5pt; }
+  [data-style=cyber] tr.v td { font-size: 7.5pt; }
+  [data-style=cyber] tfoot td.g { font-size: 8.5pt; }
+  [data-style=cyber] .notesp { font-family: "Chakra Petch", sans-serif; color: var(--ink); font-size: 10.5pt;
+    background: linear-gradient(to bottom, transparent calc(7mm - 1px), var(--rule) calc(7mm - 1px)) 0 0 / 100% 7mm; }
+  [data-style=cyber] .foot { font-size: 7.5pt; color: var(--muted); }
+}
+@media print {
+  #rows td.bz { white-space: normal; overflow-wrap: break-word; line-height: 1.1; }
+}

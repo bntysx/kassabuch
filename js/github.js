@@ -59,6 +59,9 @@ export class Repo {
     } catch {
       throw new GitHubError(0, 'Keine Verbindung');
     }
+    // Ablaufdatum des Tokens, falls GitHub es mitschickt (z. B. "2027-11-30 00:00:00 UTC")
+    const exp = res.headers.get('github-authentication-token-expiration');
+    if (exp) this.tokenExpires = exp;
     if (res.status === 204) return null;
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new GitHubError(res.status, (data && data.message) || res.statusText);

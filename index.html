@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Chakra+Petch:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap">
-  <link rel="stylesheet" href="kassenbuch.css?v=10">
-  <script type="module" src="kassenbuch.js?v=10"></script>
+  <link rel="stylesheet" href="kassenbuch.css?v=11">
+  <script type="module" src="kassenbuch.js?v=11"></script>
 </head>
 <body>
 
@@ -62,6 +62,7 @@
       <button type="button" class="tab" role="tab" data-book="kassenbuch">Kassenbuch</button>
       <button type="button" class="tab" role="tab" data-book="sparbuch">Sparbuch</button>
     </div>
+    <p class="banner" id="tokWarn" role="alert" hidden></p>
     <div class="bar">
       <div class="nav">
         <button type="button" class="ib" id="prev" aria-label="Vorheriger Monat">‹</button>
@@ -158,6 +159,8 @@
       <p class="err" id="cErr"></p>
       <div class="row"><button type="button" class="b" data-close>Abbrechen</button><button class="b p">Übernehmen</button></div>
       <p class="small conn" id="cConn"></p>
+      <label class="fl">Token läuft ab am<input class="in" type="date" id="cExp"></label>
+      <p class="small" id="cExpInfo"></p>
       <div class="row left"><button type="button" class="b" id="cPin">PIN ändern</button><button type="button" class="b w" id="cReset">Alle Buchungen löschen</button><button type="button" class="b w" id="cOff">Verbindung trennen</button></div>
     </form>
   </dialog>
