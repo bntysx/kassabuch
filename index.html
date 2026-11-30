@@ -17,10 +17,31 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Kalam:wght@400;700&display=swap">
-  <link rel="stylesheet" href="kassenbuch.css?v=6">
-  <script type="module" src="kassenbuch.js?v=6"></script>
+  <link rel="stylesheet" href="kassenbuch.css?v=7">
+  <script type="module" src="kassenbuch.js?v=7"></script>
 </head>
 <body>
+
+  <!-- Sperre: geschlossenes Buch mit PIN -->
+  <main id="lock" class="wrap lockwrap" hidden>
+    <form id="lock-form" class="cover" autocomplete="off" novalidate>
+      <div class="spiral" aria-hidden="true"></div>
+      <div class="cover-in">
+        <h1 class="cover-t">Kassenbuch</h1>
+        <p class="cover-owner" id="lock-owner"></p>
+        <p class="cover-l" id="lock-label">PIN eingeben</p>
+        <div class="pins" id="pins">
+          <input class="pin" type="password" maxlength="1" autocapitalize="off" spellcheck="false" aria-label="PIN Zeichen 1">
+          <input class="pin" type="password" maxlength="1" autocapitalize="off" spellcheck="false" aria-label="PIN Zeichen 2">
+          <input class="pin" type="password" maxlength="1" autocapitalize="off" spellcheck="false" aria-label="PIN Zeichen 3">
+          <input class="pin" type="password" maxlength="1" autocapitalize="off" spellcheck="false" aria-label="PIN Zeichen 4">
+        </div>
+        <p class="cover-err" id="lock-error" role="alert"></p>
+        <button type="submit" class="b cv" id="lock-submit">Öffnen</button>
+        <button type="button" class="lk" id="lock-forgot">PIN vergessen?</button>
+      </div>
+    </form>
+  </main>
 
   <!-- Erster Start: Verbindung zu GitHub -->
   <main id="setup" class="wrap" hidden>
@@ -52,6 +73,8 @@
       </div>
     </div>
 
+    <div class="book" id="book">
+    <div class="spiral" aria-hidden="true"></div>
     <div class="page" id="page">
       <div class="hd">
         <div class="t">Kassenbuch</div>
@@ -85,6 +108,7 @@
         <tbody id="ovRows"></tbody>
       </table>
       <div class="foot"><span>Auf einen Monat tippen, um das Blatt zu öffnen.</span></div>
+    </div>
     </div>
     <p class="hint">Auf eine leere Zeile tippen, um eine Buchung einzutragen, auf eine Buchung für Details. Belegnummern werden automatisch fortlaufend pro Jahr vergeben. Jede Änderung, auch ein Löschen, ist ein Commit mit Zeitstempel und Gerät. <a id="history" href="#" target="_blank" rel="noopener">Verlauf auf GitHub</a></p>
   </div>
@@ -124,7 +148,7 @@
       <p class="err" id="cErr"></p>
       <div class="row"><button type="button" class="b" data-close>Abbrechen</button><button class="b p">Übernehmen</button></div>
       <p class="small conn" id="cConn"></p>
-      <div class="row left"><button type="button" class="b w" id="cReset">Alle Buchungen löschen</button><button type="button" class="b w" id="cOff">Verbindung trennen</button></div>
+      <div class="row left"><button type="button" class="b" id="cPin">PIN ändern</button><button type="button" class="b w" id="cReset">Alle Buchungen löschen</button><button type="button" class="b w" id="cOff">Verbindung trennen</button></div>
     </form>
   </dialog>
 

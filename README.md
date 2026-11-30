@@ -19,6 +19,14 @@ App-Adresse: https://bntysx.github.io/kassabuch/
 - **iPhone:** Adresse in Safari öffnen, Teilen → **Zum Home-Bildschirm**, App vom Home-Bildschirm starten und dort verbinden.
 - Beim ersten Start fragt das Kassenbuch nach Unternehmen, erstem Monat und Anfangsbestand der Kassa.
 
+## PIN
+
+- Beim Öffnen fragt das Kassenbuch nach einer 4-stelligen PIN (Ziffern oder Buchstaben). Beim ersten Start auf einem Gerät legst du sie fest.
+- Nach mehr als einer Minute im Hintergrund sperrt sich das Buch wieder. Nach 5 falschen Versuchen kommt eine Pause von 30 Sekunden.
+- Die PIN wird nur als Prüfsumme auf dem jeweiligen Gerät gespeichert, nicht im Programmcode und nicht auf GitHub. Auf jedem Gerät legst du sie einmal fest.
+- **PIN vergessen?** löscht Verbindung und PIN auf diesem Gerät. Die Buchungen bleiben auf GitHub, danach neu verbinden und eine neue PIN festlegen.
+- Die PIN ist eine Gerätesperre gegen fremde Blicke. Den eigentlichen Schutz der Buchungen bilden das private Daten-Repo und der Token.
+
 ## Token
 
 - Fine-grained Token mit Zugriff nur auf das Repo `kassabuchdaten`, Recht **Contents: Read and write**.

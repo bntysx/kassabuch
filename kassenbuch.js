@@ -319,15 +319,38 @@ $('#ovRows').addEventListener('click', (ev) => {
 });
 for (const id of ['#oFirma', '#oZeit']) $(id).addEventListener('click', () => openSet(!S.start));
 
+// Umblättern wie im Buch: vorwärts klappt das alte Blatt weg, zurück klappt das vorige Blatt herein
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function turn(k) {
   if (mode !== 'month') return;
   const n = ymAdd(view, k);
   if (k < 0 && S.start && n < S.start) return;
+  const page = $('#page');
+  if (calm()) { view = n; render(); return; }
+  for (const g of document.querySelectorAll('.ghost')) g.remove();
+  const ghost = page.cloneNode(true);
+  ghost.removeAttribute('id');
+  for (const el of ghost.querySelectorAll('[id]')) el.removeAttribute('id');
+  const gn = ghost.querySelector('textarea');
+  if (gn) gn.value = $('#notes').value;
+  ghost.classList.add('ghost');
+  Object.assign(ghost.style, { top: page.offsetTop + 'px', left: page.offsetLeft + 'px', width: page.offsetWidth + 'px', height: page.offsetHeight + 'px' });
   view = n;
-  const p = $('#page');
-  p.classList.add('turn');
-  render();
-  setTimeout(() => p.classList.remove('turn'), 120);
+  if (k > 0) {
+    ghost.classList.add('out');
+    $('#book').append(ghost);
+    render();
+  } else {
+    ghost.classList.add('under');
+    $('#book').append(ghost);
+    render();
+    page.classList.remove('in');
+    void page.offsetWidth;
+    page.classList.add('in');
+    page.addEventListener('animationend', () => page.classList.remove('in'), { once: true });
+  }
+  ghost.addEventListener('animationend', () => ghost.remove(), { once: true });
+  setTimeout(() => ghost.remove(), 900);
 }
 
 /* ---------- Bedienung ---------- */
@@ -451,6 +474,9 @@ $('#fC').addEventListener('submit', (ev) => {
   $('#dC').close();
   addOp(op);
 });
+$('#cPin').addEventListener('click', () => {
+  showLock('set', () => { $('#app').hidden = false; status('Neue PIN gespeichert'); });
+});
 let resetArmed = false;
 $('#cReset').addEventListener('click', () => {
   if (!resetArmed) { resetArmed = true; $('#cReset').textContent = 'Wirklich alles löschen?'; return; }
@@ -498,10 +524,109 @@ $('#csv').addEventListener('click', () => {
 
 $('#print').addEventListener('click', () => window.print());
 
+/* ---------- PIN-Sperre ---------- */
+// Die PIN liegt nur als Prüfsumme auf diesem Gerät, nie im öffentlichen Programmcode und nicht auf GitHub.
+
+const pinBoxes = [...document.querySelectorAll('#pins .pin')];
+let lockMode = 'enter', firstPin = null, afterUnlock = null, fails = 0, blockedUntil = 0, forgotArmed = false;
+
+async function hashPin(pin, salt) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+const pinValue = () => pinBoxes.map((b) => b.value).join('');
+function clearPins() { for (const b of pinBoxes) b.value = ''; pinBoxes[0].focus(); }
+
+function showLock(m, then) {
+  lockMode = m; firstPin = null; afterUnlock = then; forgotArmed = false;
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  $('#app').hidden = true; $('#setup').hidden = true; $('#lock').hidden = false;
+  $('#lock').querySelector('.cover').classList.remove('open');
+  $('#lock-owner').textContent = (remote && remote.data && remote.data.firma) || '';
+  $('#lock-label').textContent = m === 'set' ? 'Neue PIN festlegen (4 Zeichen)' : 'PIN eingeben';
+  $('#lock-submit').textContent = m === 'set' ? 'Weiter' : 'Öffnen';
+  $('#lock-forgot').hidden = m === 'set';
+  $('#lock-forgot').textContent = 'PIN vergessen?';
+  $('#lock-error').textContent = '';
+  clearPins();
+}
+
+function unlock() {
+  fails = 0;
+  const cover = $('#lock').querySelector('.cover');
+  const done = () => { $('#lock').hidden = true; const f = afterUnlock; afterUnlock = null; if (f) f(); };
+  if (calm()) return done();
+  cover.classList.add('open');
+  setTimeout(done, 520);
+}
+
+pinBoxes.forEach((box, i) => {
+  box.addEventListener('input', () => {
+    const v = box.value;
+    if (v.length > 1) { // eingefügt oder automatisch ausgefüllt
+      [...v].slice(0, 4 - i).forEach((c, j) => { pinBoxes[i + j].value = c; });
+    }
+    const next = pinBoxes.findIndex((b) => !b.value);
+    if (next === -1) $('#lock-form').requestSubmit(); else if (box.value) pinBoxes[next].focus();
+  });
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Backspace' && !box.value && i > 0) { pinBoxes[i - 1].value = ''; pinBoxes[i - 1].focus(); e.preventDefault(); }
+  });
+  box.addEventListener('focus', () => box.select());
+});
+
+$('#lock-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const v = pinValue();
+  const err = $('#lock-error');
+  if (v.length !== 4) { err.textContent = 'Die PIN hat 4 Zeichen.'; return; }
+  if (lockMode === 'set') {
+    if (!firstPin) { firstPin = v; $('#lock-label').textContent = 'PIN wiederholen'; err.textContent = ''; clearPins(); return; }
+    if (v !== firstPin) { firstPin = null; $('#lock-label').textContent = 'Neue PIN festlegen (4 Zeichen)'; err.textContent = 'Die beiden Eingaben stimmen nicht überein. Bitte neu festlegen.'; clearPins(); return; }
+    const salt = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    store.set('pin', { salt, hash: await hashPin(v, salt) });
+    unlock();
+    return;
+  }
+  if (Date.now() < blockedUntil) { err.textContent = 'Zu viele Versuche. Bitte kurz warten.'; clearPins(); return; }
+  const p = store.get('pin', null);
+  if (p && (await hashPin(v, p.salt)) === p.hash) { err.textContent = ''; unlock(); return; }
+  fails++;
+  if (fails >= 5) { blockedUntil = Date.now() + 30000; fails = 0; err.textContent = 'Zu viele Versuche. Bitte 30 Sekunden warten.'; }
+  else err.textContent = 'Falsche PIN.';
+  clearPins();
+});
+
+$('#lock-forgot').addEventListener('click', () => {
+  if (!forgotArmed) {
+    forgotArmed = true;
+    $('#lock-forgot').textContent = 'Nochmal tippen: Verbindung und PIN auf diesem Gerät löschen';
+    $('#lock-error').textContent = pending.length ? `Achtung: ${pending.length} Änderung(en) sind noch nicht auf GitHub gespeichert und gehen verloren.` : 'Deine Buchungen bleiben auf GitHub. Danach neu verbinden und eine neue PIN festlegen.';
+    return;
+  }
+  for (const k of ['cfg', 'remote', 'pending', 'pin']) store.del(k);
+  repo = null; remote = null; pending = [];
+  $('#lock').hidden = true;
+  needSetup('Neu verbinden, danach legst du eine neue PIN fest.');
+});
+
+// Nach einer Minute im Hintergrund sperrt sich das Buch wieder
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  const locked = !$('#lock').hidden;
+  if (!locked && repo && store.get('pin', null) && hiddenAt && Date.now() - hiddenAt > 60000) {
+    showLock('enter', () => { $('#app').hidden = false; sync(); });
+    return;
+  }
+  if (!locked) sync();
+});
+
 /* ---------- Verbindung ---------- */
 
 function needSetup(message) {
   $('#app').hidden = true;
+  $('#lock').hidden = true;
   $('#setup').hidden = false;
   $('#setup-hint').textContent = 'Token mit Zugriff auf das Daten-Repo, Recht „Contents: Read and write“.';
   $('#setup-error').textContent = message || '';
@@ -524,7 +649,8 @@ $('#setup-form').addEventListener('submit', async (ev) => {
     store.set('cfg', cfg);
     store.del('noshare');
     $('#setup-token').value = '';
-    connect(r);
+    if (store.get('pin', null)) connect(r);
+    else showLock('set', () => connect(r));
   } catch (e) {
     $('#setup-error').textContent = errorText(e);
   } finally {
@@ -543,9 +669,11 @@ function connect(r) {
 
 async function start() {
   let cfg = store.get('cfg', null);
-  // Am selben Gerät kann das Kassenbuch die Verbindung vom Notepad mitbenutzen
-
   if (!cfg || !cfg.token) return needSetup('');
+  showLock(store.get('pin', null) ? 'enter' : 'set', () => boot(cfg));
+}
+
+async function boot(cfg) {
   const r = new Repo(cfg);
   repo = r;
   $('#setup').hidden = true;
@@ -561,7 +689,6 @@ async function start() {
   connect(r);
 }
 
-document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 window.addEventListener('online', () => sync());
 setInterval(() => { if (!document.hidden && !document.querySelector('dialog[open]')) sync(); }, 60000);
 window.addEventListener('beforeunload', (ev) => { if (pending.length) { ev.preventDefault(); ev.returnValue = ''; } });
