@@ -19,7 +19,18 @@
   --cover: light-dark(#222427, #0b0c0d);
   --edge1: light-dark(#e4e5e6, #33373b);
   --edge2: light-dark(#c9cbcd, #1c1f22);
+  --c-kassa: light-dark(#222427, #0b0c0d);
+  --c-spar: light-dark(#1d3a3e, #0d1c1e);
 }
+:root[data-book=sparbuch] { --cover: var(--c-spar); }
+
+/* Bücherwahl: Reiter wie zwei Bücher im Regal */
+.shelf { display: flex; gap: 8px; margin-bottom: 14px; }
+.tab { flex: 0 1 auto; min-height: 44px; padding: 0 20px; border-radius: 4px 10px 10px 4px; cursor: pointer; font-weight: 600; font-size: 16px;
+  border: 1px solid var(--line); background: var(--paper); color: var(--print); box-shadow: inset 6px 0 0 var(--tc); }
+.tab[data-book=kassenbuch] { --tc: var(--c-kassa); }
+.tab[data-book=sparbuch] { --tc: var(--c-spar); }
+.tab[aria-selected=true] { background: var(--tc); border-color: var(--tc); color: #fff; box-shadow: none; }
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
@@ -85,6 +96,7 @@ a { color: var(--ink); }
 .hd .f { display: grid; font-size: 14px; font-weight: 600; }
 .hd .f button { all: unset; cursor: pointer; display: flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--rule); min-height: 22px; }
 .hd .f button:last-child { border-bottom: 0; }
+.hd .f button > span[data-l]::after { content: ':'; }
 .hd .f button:focus-visible { outline: 2px solid var(--ink); }
 .hw { font-family: Kalam, "Segoe Print", "Bradley Hand", cursive; color: var(--ink); font-weight: 400; font-size: 17px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -163,6 +175,7 @@ textarea.in { font-size: 13px; }
 .small:empty { display: none; }
 
 @media (max-width: 600px) {
+  .shelf { display: grid; grid-template-columns: 1fr 1fr; }
   .book { padding: 26px 12px 14px 8px; border-radius: 8px; }
   .book .spiral { left: 22px; right: 22px; top: 2px; bottom: auto; width: auto; height: 40px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23f4f5f6'/%3E%3Cstop offset='.45' stop-color='%23b9bcc0'/%3E%3Cstop offset='1' stop-color='%23575b60'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='13' cy='32' r='3.2' fill='%2318191b'/%3E%3Crect x='10' y='2' width='6' height='32' rx='3' fill='url(%23g)'/%3E%3C/svg%3E") repeat-x 0 0 / 26px 40px; }
   .book > .page { padding-left: clamp(10px, 3.4vw, 36px); padding-top: 22px; background-image: linear-gradient(to bottom, rgba(0,0,0,.07), transparent 18px); }

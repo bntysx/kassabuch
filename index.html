@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Kalam:wght@400;700&display=swap">
-  <link rel="stylesheet" href="kassenbuch.css?v=8">
-  <script type="module" src="kassenbuch.js?v=8"></script>
+  <link rel="stylesheet" href="kassenbuch.css?v=9">
+  <script type="module" src="kassenbuch.js?v=9"></script>
 </head>
 <body>
 
@@ -27,7 +27,7 @@
     <form id="lock-form" class="cover" autocomplete="off" novalidate>
       <div class="spiral" aria-hidden="true"></div>
       <div class="cover-in">
-        <h1 class="cover-t">Kassenbuch</h1>
+        <h1 class="cover-t" data-l="title">Kassenbuch</h1>
         <p class="cover-owner" id="lock-owner"></p>
         <p class="cover-l" id="lock-label">PIN eingeben</p>
         <div class="pins" id="pins">
@@ -58,6 +58,10 @@
   </main>
 
   <div id="app" class="wrap" hidden>
+    <div class="shelf" role="tablist" aria-label="Buch wählen">
+      <button type="button" class="tab" role="tab" data-book="kassenbuch">Kassenbuch</button>
+      <button type="button" class="tab" role="tab" data-book="sparbuch">Sparbuch</button>
+    </div>
     <div class="bar">
       <div class="nav">
         <button type="button" class="ib" id="prev" aria-label="Vorheriger Monat">‹</button>
@@ -77,15 +81,15 @@
     <div class="spiral" aria-hidden="true"></div>
     <div class="page" id="page">
       <div class="hd">
-        <div class="t">Kassenbuch</div>
+        <div class="t" data-l="title">Kassenbuch</div>
         <div class="f">
-          <button type="button" id="hFirma">Unternehmen: <span class="hw" id="firma"></span></button>
+          <button type="button" id="hFirma"><span data-l="owner">Unternehmen</span><span class="hw" id="firma"></span></button>
           <button type="button" id="hZeit">Zeitraum: <span class="hw" id="zeit"></span></button>
         </div>
       </div>
       <table>
         <colgroup><col class="n"><col class="d"><col><col class="a"><col class="a"><col class="a"></colgroup>
-        <thead><tr><th class="n">Beleg</th><th>Datum</th><th>Bezeichnung</th><th>Einnahmen</th><th>Ausgaben</th><th>Saldo</th></tr></thead>
+        <thead><tr><th class="n">Beleg</th><th>Datum</th><th>Bezeichnung</th><th data-l="ein">Einnahmen</th><th data-l="aus">Ausgaben</th><th>Saldo</th></tr></thead>
         <tbody id="rows"></tbody>
         <tfoot><tr><td class="n"></td><td class="g" colspan="2">Gesamtbetrag:</td><td class="m hwc" id="sEin"></td><td class="m hwc" id="sAus"></td><td class="m hwc" id="sSal"></td></tr></tfoot>
       </table>
@@ -98,13 +102,13 @@
       <div class="hd">
         <div class="t">Übersicht</div>
         <div class="f">
-          <button type="button" id="oFirma">Unternehmen: <span class="hw" id="oFirmaV"></span></button>
-          <button type="button" id="oZeit">Kassastand: <span class="hw" id="oStand"></span></button>
+          <button type="button" id="oFirma"><span data-l="owner">Unternehmen</span><span class="hw" id="oFirmaV"></span></button>
+          <button type="button" id="oZeit"><span data-l="stand">Kassastand</span><span class="hw" id="oStand"></span></button>
         </div>
       </div>
       <table class="ovt">
         <colgroup><col><col class="c"><col class="a"><col class="a"><col class="a"></colgroup>
-        <thead><tr><th>Monat</th><th>Buchungen</th><th>Einnahmen</th><th>Ausgaben</th><th>Kassastand</th></tr></thead>
+        <thead><tr><th>Monat</th><th>Buchungen</th><th data-l="ein">Einnahmen</th><th data-l="aus">Ausgaben</th><th data-l="stand">Kassastand</th></tr></thead>
         <tbody id="ovRows"></tbody>
       </table>
       <div class="foot"><span>Auf einen Monat tippen, um das Blatt zu öffnen.</span></div>
@@ -117,8 +121,8 @@
     <form id="fE" novalidate>
       <h2>Buchung eintragen</h2>
       <div class="seg" role="radiogroup" aria-label="Art">
-        <label><input type="radio" name="art" value="ein"> Einnahme</label>
-        <label><input type="radio" name="art" value="aus" checked> Ausgabe</label>
+        <label><input type="radio" name="art" value="ein"> <span data-l="einS">Einnahme</span></label>
+        <label><input type="radio" name="art" value="aus" checked> <span data-l="ausS">Ausgabe</span></label>
       </div>
       <label class="fl">Datum<input class="in" type="date" id="eDat" required></label>
       <label class="fl">Betrag in €<input class="in" id="eBet" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
@@ -140,10 +144,10 @@
 
   <dialog id="dC">
     <form id="fC" novalidate>
-      <h2>Einstellungen</h2>
-      <label class="fl">Unternehmen<input class="in" id="cFirma" maxlength="60" autocomplete="organization"></label>
-      <label class="fl">Erster Monat des Kassenbuchs<input class="in" type="month" id="cStart"></label>
-      <label class="fl">Anfangsbestand Kassa in €<input class="in" id="cBet" inputmode="decimal" placeholder="0,00"></label>
+      <h2>Einstellungen <span data-l="title">Kassenbuch</span></h2>
+      <label class="fl"><span data-l="owner">Unternehmen</span><input class="in" id="cFirma" maxlength="60" autocomplete="organization"></label>
+      <label class="fl"><span>Erster Monat des <span data-l="titleGen">Kassenbuchs</span></span><input class="in" type="month" id="cStart"></label>
+      <label class="fl"><span data-l="startL">Anfangsbestand Kassa in €</span><input class="in" id="cBet" inputmode="decimal" placeholder="0,00"></label>
       <p class="small" id="cLock"></p>
       <p class="err" id="cErr"></p>
       <div class="row"><button type="button" class="b" data-close>Abbrechen</button><button class="b p">Übernehmen</button></div>

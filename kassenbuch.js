@@ -1,11 +1,10 @@
-// Kassenbuch: speichert alle Buchungen als eine JSON-Datei im privaten Daten-Repo (Standard: bntysx/kassabuchdaten).
+// Kassenbuch und Sparbuch: jedes Buch ist eine JSON-Datei im privaten Daten-Repo (Standard: bntysx/kassabuchdaten).
 // Jede Änderung ist ein Commit. Änderungen werden als Liste von Schritten (anlegen, stornieren, löschen …)
 // auf den Stand von GitHub angewendet. So lassen sich PC und iPhone ohne Datenverlust zusammenführen.
 
 import { Repo } from './js/github.js';
 
 const $ = (s) => document.querySelector(s);
-const PATH = '.kassenbuch/kassenbuch.json';
 const MON = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const EMPTY = { version: 1, firma: '', start: null, betrag: 0, entries: [], notes: {} };
 const DEVICE = /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Handy' : 'PC';
@@ -59,8 +58,29 @@ function errorText(e) {
 /* ---------- Daten ---------- */
 
 let repo = null;
-let remote = store.get('remote', null); // { data, sha } – letzter bekannter Stand auf GitHub
-let pending = store.get('pending', []); // Änderungen, die noch nicht auf GitHub sind
+// Die Bücher: gleiche Logik, eigene Datei, eigene Beschriftung
+const BOOKS = {
+  kassenbuch: {
+    id: 'kassenbuch', path: '.kassenbuch/kassenbuch.json', title: 'Kassenbuch', titleGen: 'Kassenbuchs',
+    owner: 'Unternehmen', ein: 'Einnahmen', aus: 'Ausgaben', einS: 'Einnahme', ausS: 'Ausgabe', stand: 'Kassastand',
+    startL: 'Anfangsbestand Kassa in €', defArt: 'aus', ph: 'z. B. Briefmarken',
+    firstQ: 'Einmal einrichten: Ab welchem Monat führst du das Kassenbuch, und wie viel Bargeld liegt zu Beginn in der Kassa?',
+    neg: 'Eine Kassa kann nicht unter null fallen, bitte Buchungen oder Anfangsbestand prüfen.',
+  },
+  sparbuch: {
+    id: 'sparbuch', path: '.kassenbuch/sparbuch.json', title: 'Sparbuch', titleGen: 'Sparbuchs',
+    owner: 'Inhaber', ein: 'Einzahlungen', aus: 'Abhebungen', einS: 'Einzahlung', ausS: 'Abhebung', stand: 'Guthaben',
+    startL: 'Anfangsguthaben in €', defArt: 'ein', einK: 'Einzahl.', ausK: 'Abheb.', ph: 'z. B. Monatssparen',
+    firstQ: 'Einmal einrichten: Ab welchem Monat führst du das Sparbuch, und wie hoch ist das Guthaben zu Beginn?',
+    neg: 'Ein Sparbuch kann nicht unter null fallen, bitte Buchungen oder Anfangsguthaben prüfen.',
+  },
+};
+let book = BOOKS[store.get('book', 'kassenbuch')] || BOOKS.kassenbuch;
+// Zwischenspeicher je Buch; das Kassenbuch behält die bisherigen Schlüssel
+const bkey = (k, b = book) => (b.id === 'kassenbuch' ? k : `${k}:${b.id}`);
+
+let remote = store.get(bkey('remote'), null); // { data, sha } – letzter bekannter Stand auf GitHub
+let pending = store.get(bkey('pending'), []); // Änderungen, die noch nicht auf GitHub sind
 let S = clone(EMPTY); // was angezeigt wird: remote + pending
 let view = ymOf(today());
 
@@ -113,26 +133,30 @@ function recompute() {
 
 function addOp(op) {
   pending.push(op);
-  store.set('pending', pending);
+  store.set(bkey('pending'), pending);
   recompute();
   sync();
 }
 
 function commitMessage(ops) {
-  if (ops.length > 1) return `${ops.length} Änderungen im Kassenbuch (${DEVICE})`;
+  const pre = book.id === 'kassenbuch' ? '' : book.title + ': ';
+  return pre + baseMessage(ops);
+}
+function baseMessage(ops) {
+  if (ops.length > 1) return `${ops.length} Änderungen im ${book.title} (${DEVICE})`;
   const op = ops[0];
   const e = op.e;
   if (op.t === 'add') return `Buchung ${dLong(e.date)}: ${e.text} ${e.ein ? '+' + money(e.ein) : '−' + money(e.aus)} € (${DEVICE})`;
   if (op.t === 'del') return `Buchung gelöscht: ${op.beleg ? 'Beleg ' + op.beleg + ', ' : ''}${dLong(op.date)} ${op.text} ${op.betrag} € (${DEVICE})`;
-  if (op.t === 'reset') return `Kassenbuch geleert (${DEVICE})`;
+  if (op.t === 'reset') return `${book.title} geleert (${DEVICE})`;
   if (op.t === 'storno') return `${e.text} ${e.ein ? '+' + money(e.ein) : '−' + money(e.aus)} € (${DEVICE})`;
   if (op.t === 'note') return `Notiz ${ymName(op.ym)} (${DEVICE})`;
-  return `Kassenbuch-Einstellungen (${DEVICE})`;
+  return `${book.title}-Einstellungen (${DEVICE})`;
 }
 
 async function getRemote() {
   try {
-    const f = await repo.getFile(PATH);
+    const f = await repo.getFile(book.path);
     return { data: JSON.parse(f.content), sha: f.sha };
   } catch (e) {
     if (e.status === 404) return { data: clone(EMPTY), sha: null };
@@ -140,7 +164,7 @@ async function getRemote() {
   }
 }
 
-function setRemote(r) { remote = r; store.set('remote', r); }
+function setRemote(r) { remote = r; store.set(bkey('remote'), r); }
 
 let syncing = null;
 let again = false;
@@ -163,10 +187,10 @@ async function doSync() {
       const ops = pending.slice();
       const next = applyOps(remote.data, ops);
       try {
-        const res = await repo.putFile(PATH, JSON.stringify(next, null, 1) + '\n', remote.sha, commitMessage(ops));
+        const res = await repo.putFile(book.path, JSON.stringify(next, null, 1) + '\n', remote.sha, commitMessage(ops));
         setRemote({ data: next, sha: res.sha });
         pending = pending.slice(ops.length);
-        store.set('pending', pending);
+        store.set(bkey('pending'), pending);
       } catch (e) {
         if (!e.conflict) throw e;
         setRemote(await getRemote()); // anderes Gerät war schneller: neu laden und eigene Änderungen darauf anwenden
@@ -239,7 +263,7 @@ function render() {
 
   const w = $('#warn');
   w.hidden = !firstNeg;
-  if (firstNeg) w.textContent = `Kassastand wird am ${dLong(firstNeg)} negativ. Eine Kassa kann nicht unter null fallen, bitte Buchungen oder Anfangsbestand prüfen.`;
+  if (firstNeg) w.textContent = `${book.stand} wird am ${dLong(firstNeg)} negativ. ${book.neg}`;
 
   const notes = $('#notes');
   if (document.activeElement !== notes) notes.value = S.notes[view] || '';
@@ -369,6 +393,7 @@ function openNew() {
   const t = today();
   $('#eDat').value = ymOf(t) === view ? t : view + '-01';
   $('#eDat').min = S.start + '-01';
+  $('#fE').art.value = book.defArt;
   $('#eBet').value = ''; $('#eTxt').value = ''; $('#eErr').textContent = '';
   belegHint();
   $('#dE').showModal();
@@ -389,7 +414,7 @@ $('#fE').addEventListener('submit', (ev) => {
   const d = $('#eDat').value, b = parseMoney($('#eBet').value), t = $('#eTxt').value.trim(), art = $('#fE').art.value;
   let err = '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) err = 'Bitte ein Datum wählen.';
-  else if (ymOf(d) < S.start) err = 'Das Datum liegt vor dem ersten Monat des Kassenbuchs.';
+  else if (ymOf(d) < S.start) err = `Das Datum liegt vor dem ersten Monat des ${book.titleGen}.`;
   else if (!(b > 0)) err = 'Bitte einen Betrag größer 0 eingeben, z. B. 12,50.';
   else if (!t) err = 'Bitte eine Bezeichnung eingeben.';
   if (err) { $('#eErr').textContent = err; return; }
@@ -413,7 +438,7 @@ $('#rows').addEventListener('click', (ev) => {
   $('#sTit').textContent = cur.text;
   const rows = [
     ['Datum', dLong(cur.date)],
-    ['Art', cur.ein ? 'Einnahme' : 'Ausgabe'],
+    ['Art', cur.ein ? book.einS : book.ausS],
     ['Betrag', money(cur.ein || cur.aus) + ' €'],
     ['Beleg-Nr.', `${belegMap(S.entries).get(cur.id)} (${yearOf(cur.date)})`],
     ['Erfasst am', new Date(cur.created).toLocaleString('de-AT') + (cur.device ? ` (${cur.device})` : '')],
@@ -455,12 +480,12 @@ function openSet(first) {
   $('#cBet').disabled = has;
   $('#cLock').textContent = has
     ? 'Erster Monat und Anfangsbestand sind fix, sobald Buchungen erfasst sind.'
-    : first ? 'Einmal einrichten: Ab welchem Monat führst du das Kassenbuch, und wie viel Bargeld liegt zu Beginn in der Kassa?' : '';
+    : first ? book.firstQ : '';
   $('#cErr').textContent = '';
   $('#cReset').textContent = 'Alle Buchungen löschen';
   $('#cReset').hidden = !has;
   resetArmed = false;
-  $('#cConn').textContent = repo ? `Gespeichert in ${repo.owner}/${repo.repo}, Datei ${PATH}` : '';
+  $('#cConn').textContent = repo ? `Gespeichert in ${repo.owner}/${repo.repo}, Datei ${book.path}` : '';
   if (!$('#dC').open) $('#dC').showModal();
 }
 for (const id of ['#set', '#hFirma', '#hZeit']) $(id).addEventListener('click', () => openSet(!S.start));
@@ -489,7 +514,7 @@ $('#cReset').addEventListener('click', () => {
 });
 $('#cOff').addEventListener('click', () => {
   if (pending.length) { $('#cErr').textContent = 'Es warten noch Änderungen auf die Speicherung. Erst wieder verbinden lassen, dann trennen.'; return; }
-  store.del('cfg'); store.del('remote'); store.set('noshare', true);
+  store.del('cfg'); for (const b of Object.values(BOOKS)) { store.del(bkey('remote', b)); store.del(bkey('pending', b)); } store.set('noshare', true);
   repo = null; remote = null;
   $('#dC').close();
   needSetup('');
@@ -508,7 +533,7 @@ $('#csv').addEventListener('click', () => {
   const list = sorted().filter((e) => ymOf(e.date) === view);
   let sal = S.start ? vortrag(view) : 0;
   const nums = belegMap(S.entries);
-  const lines = ['Beleg-Nr.;Datum;Bezeichnung;Einnahmen;Ausgaben;Saldo;Erfasst', ';;Vortrag;;;' + money(sal) + ';'];
+  const lines = [`Beleg-Nr.;Datum;Bezeichnung;${book.ein};${book.aus};Saldo;Erfasst`, ';;Vortrag;;;' + money(sal) + ';'];
   list.forEach((e) => {
     sal += e.ein - e.aus;
     lines.push([nums.get(e.id), dLong(e.date), q(e.text), e.ein ? money(e.ein) : '', e.aus ? money(e.aus) : '', money(sal), new Date(e.created).toLocaleString('de-AT')].join(';'));
@@ -517,7 +542,7 @@ $('#csv').addEventListener('click', () => {
   try {
     const url = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
-    a.href = url; a.download = `Kassenbuch_${view}.csv`;
+    a.href = url; a.download = `${book.title}_${view}.csv`;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
     status('CSV für ' + ymName(view) + ' erstellt');
@@ -527,6 +552,44 @@ $('#csv').addEventListener('click', () => {
 });
 
 $('#print').addEventListener('click', () => window.print());
+
+/* ---------- Bücher wählen ---------- */
+
+function applyLabels() {
+  const narrow = window.matchMedia('(max-width: 600px)').matches;
+  for (const el of document.querySelectorAll('[data-l]')) {
+    const k = el.dataset.l;
+    el.textContent = (narrow && el.tagName === 'TH' && book[k + 'K']) || book[k];
+  }
+  document.title = book.title;
+  document.documentElement.dataset.book = book.id;
+  $('#eTxt').placeholder = book.ph;
+  for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', String(t.dataset.book === book.id));
+}
+
+function historyLink() {
+  if (!repo) return;
+  $('#history').href = `https://github.com/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}/commits/${encodeURIComponent(repo.branch || 'main')}/${book.path}`;
+}
+
+async function switchBook(id) {
+  if (!BOOKS[id] || id === book.id) return;
+  if (syncing) { status('Speichert noch …'); try { await syncing; } catch { /* Fehler zeigt sync selbst */ } }
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  book = BOOKS[id];
+  store.set('book', id);
+  remote = store.get(bkey('remote'), null);
+  pending = store.get(bkey('pending'), []);
+  view = ymOf(today());
+  applyLabels();
+  historyLink();
+  if (mode !== 'month') setMode('month');
+  recompute();
+  sync();
+}
+for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => switchBook(t.dataset.book));
+window.matchMedia('(max-width: 600px)').addEventListener('change', applyLabels);
+applyLabels();
 
 /* ---------- PIN-Sperre ---------- */
 // Die PIN liegt nur als Prüfsumme auf diesem Gerät, nie im öffentlichen Programmcode und nicht auf GitHub.
@@ -608,7 +671,8 @@ $('#lock-forgot').addEventListener('click', () => {
     $('#lock-error').textContent = pending.length ? `Achtung: ${pending.length} Änderung(en) sind noch nicht auf GitHub gespeichert und gehen verloren.` : 'Deine Buchungen bleiben auf GitHub. Danach neu verbinden und eine neue PIN festlegen.';
     return;
   }
-  for (const k of ['cfg', 'remote', 'pending', 'pin']) store.del(k);
+  for (const k of ['cfg', 'pin']) store.del(k);
+  for (const b of Object.values(BOOKS)) { store.del(bkey('remote', b)); store.del(bkey('pending', b)); }
   repo = null; remote = null; pending = [];
   $('#lock').hidden = true;
   needSetup('Neu verbinden, danach legst du eine neue PIN fest.');
@@ -666,7 +730,7 @@ function connect(r) {
   repo = r;
   $('#setup').hidden = true;
   $('#app').hidden = false;
-  $('#history').href = `https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}/commits/${encodeURIComponent(r.branch)}/${PATH}`;
+  historyLink();
   recompute();
   sync();
 }
