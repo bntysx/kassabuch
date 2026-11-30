@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Kalam:wght@400;700&display=swap">
-  <link rel="stylesheet" href="kassenbuch.css?v=5">
-  <script type="module" src="kassenbuch.js?v=5"></script>
+  <link rel="stylesheet" href="kassenbuch.css?v=6">
+  <script type="module" src="kassenbuch.js?v=6"></script>
 </head>
 <body>
 
@@ -26,9 +26,9 @@
   <main id="setup" class="wrap" hidden>
     <form id="setup-form" class="page setup" autocomplete="off" novalidate>
       <h1>Kassenbuch</h1>
-      <p class="small">Das Kassenbuch speichert jede Buchung als Commit in deinem privaten Repo auf GitHub, wie das Notepad. Der Token bleibt nur auf diesem Gerät.</p>
+      <p class="small">Das Kassenbuch speichert jede Buchung als Commit in deinem privaten Repo kassabuchdaten auf GitHub. Der Token bleibt nur auf diesem Gerät.</p>
       <label class="fl">GitHub-Konto<input class="in" id="setup-owner" required value="bntysx" autocapitalize="off" spellcheck="false"></label>
-      <label class="fl">Repo für die Daten<input class="in" id="setup-repo" required value="notizen" autocapitalize="off" spellcheck="false"></label>
+      <label class="fl">Repo für die Daten<input class="in" id="setup-repo" required value="kassabuchdaten" autocapitalize="off" spellcheck="false"></label>
       <label class="fl">Token<input class="in" id="setup-token" type="password" placeholder="github_pat_…" autocapitalize="off" spellcheck="false"></label>
       <p class="small" id="setup-hint"></p>
       <p class="err" id="setup-error"></p>

@@ -1,4 +1,4 @@
-// Kassenbuch: speichert alle Buchungen als eine JSON-Datei im privaten Daten-Repo (Standard: bntysx/notizen).
+// Kassenbuch: speichert alle Buchungen als eine JSON-Datei im privaten Daten-Repo (Standard: bntysx/kassabuchdaten).
 // Jede Änderung ist ein Commit. Änderungen werden als Liste von Schritten (anlegen, stornieren, löschen …)
 // auf den Stand von GitHub angewendet. So lassen sich PC und iPhone ohne Datenverlust zusammenführen.
 
@@ -503,20 +503,16 @@ $('#print').addEventListener('click', () => window.print());
 function needSetup(message) {
   $('#app').hidden = true;
   $('#setup').hidden = false;
-  const np = store.get('cfg', null, 'np.');
-  if (np && np.owner) $('#setup-owner').value = np.owner;
-  $('#setup-hint').textContent = np && np.token && store.get('noshare', false)
-    ? 'Token leer lassen, um den Token vom Notepad auf diesem Gerät zu verwenden.' : '';
+  $('#setup-hint').textContent = 'Token mit Zugriff auf das Daten-Repo, Recht „Contents: Read and write“.';
   $('#setup-error').textContent = message || '';
 }
 
 $('#setup-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const np = store.get('cfg', null, 'np.');
   const cfg = {
     owner: $('#setup-owner').value.trim(),
     repo: $('#setup-repo').value.trim(),
-    token: $('#setup-token').value.trim() || (np && np.token) || '',
+    token: $('#setup-token').value.trim(),
   };
   if (!cfg.owner || !cfg.repo || !cfg.token) { $('#setup-error').textContent = 'Bitte Konto, Repo und Token eintragen.'; return; }
   const btn = $('#setup-submit');
@@ -548,10 +544,7 @@ function connect(r) {
 async function start() {
   let cfg = store.get('cfg', null);
   // Am selben Gerät kann das Kassenbuch die Verbindung vom Notepad mitbenutzen
-  if (!cfg && !store.get('noshare', false)) {
-    const np = store.get('cfg', null, 'np.');
-    if (np && np.token) cfg = np;
-  }
+
   if (!cfg || !cfg.token) return needSetup('');
   const r = new Repo(cfg);
   repo = r;
