@@ -397,8 +397,9 @@ function openNew() {
   $('#fE').art.value = book.defArt;
   $('#eBet').value = ''; $('#eTxt').value = ''; $('#eErr').textContent = '';
   belegHint();
+  renderSug();
   $('#dE').showModal();
-  $('#eBet').focus();
+  $('#eTxt').focus();
 }
 $('#add').addEventListener('click', openNew);
 function belegHint() {
@@ -410,6 +411,51 @@ function belegHint() {
   $('#eBel').textContent = `Beleg-Nr. ${nr}` + (later ? '. Die Belege danach rücken um eins weiter.' : ' wird automatisch vergeben.');
 }
 $('#eDat').addEventListener('input', belegHint);
+
+// Vorschläge: alle Bezeichnungen, die in diesem Buch schon vorkommen, nach Häufigkeit und zuletzt verwendet.
+// Tippen filtert, ein Tipp auf einen Vorschlag setzt die Bezeichnung und, wenn noch leer, Betrag und Art von zuletzt.
+function knownTexts() {
+  const map = new Map();
+  for (const e of [...S.entries].sort(byDate)) {
+    if (e.stornoOf || !e.text) continue;
+    const key = e.text.trim().toLowerCase();
+    const cur = map.get(key) || { text: e.text.trim(), n: 0, last: '' };
+    cur.n++; cur.last = e.date; cur.text = e.text.trim(); cur.ein = e.ein; cur.aus = e.aus;
+    map.set(key, cur);
+  }
+  return [...map.values()];
+}
+function renderSug() {
+  const box = $('#eSug');
+  const q = $('#eTxt').value.trim().toLowerCase();
+  let list = knownTexts().filter((k) => k.text.toLowerCase() !== q);
+  if (q) list = list.filter((k) => k.text.toLowerCase().includes(q));
+  list.sort((a, b) => {
+    if (q) {
+      const pa = a.text.toLowerCase().startsWith(q), pb = b.text.toLowerCase().startsWith(q);
+      if (pa !== pb) return pa ? -1 : 1;
+    }
+    return b.n - a.n || (a.last < b.last ? 1 : -1);
+  });
+  list = list.slice(0, 8);
+  box.hidden = !list.length;
+  box.innerHTML = list.map((k, i) => `<button type="button" class="chip" data-i="${i}">${esc(k.text)}</button>`).join('');
+  box._list = list;
+}
+$('#eTxt').addEventListener('input', renderSug);
+$('#eSug').addEventListener('click', (ev) => {
+  const b = ev.target.closest('.chip');
+  if (!b) return;
+  const k = $('#eSug')._list[+b.dataset.i];
+  $('#eTxt').value = k.text;
+  if (!$('#eBet').value.trim()) {
+    $('#eBet').value = money(k.ein || k.aus);
+    $('#fE').art.value = k.ein ? 'ein' : 'aus';
+  }
+  renderSug();
+  $('#eBet').focus();
+  $('#eBet').select();
+});
 $('#fE').addEventListener('submit', (ev) => {
   ev.preventDefault();
   const d = $('#eDat').value, b = parseMoney($('#eBet').value), t = $('#eTxt').value.trim(), art = $('#fE').art.value;

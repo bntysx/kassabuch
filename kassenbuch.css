@@ -170,6 +170,11 @@ textarea.in { font-size: 13px; }
 .row.left { justify-content: flex-start; margin-top: 0; }
 .conn { border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 6px; }
 .err { color: var(--neg); font-size: 14px; margin: 0; }
+.sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+.chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--print); font-size: 15px; cursor: pointer; }
+.chip:hover { background: var(--hover); }
+[data-style=cyber] .chip { border-radius: 0; clip-path: var(--cut-s); border-color: var(--line); color: var(--ink); background: #080b0e; font-size: 14px; }
+[data-style=cyber] .chip:hover { border-color: var(--acc); color: var(--acc); }
 .err:empty { display: none; }
 .dl { display: grid; grid-template-columns: 7.5em minmax(0,1fr); gap: 4px 10px; margin: 0; font-size: 15px; }
 .dl dt { color: var(--muted); }
