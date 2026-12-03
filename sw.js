@@ -1,7 +1,7 @@
 // Hält die App-Dateien bereit, damit das Kassenbuch schnell startet und auch ohne Netz aufgeht.
 // Die Buchungen selbst laufen nie über diesen Zwischenspeicher, nur über die GitHub-API.
 
-const CACHE = 'kassenbuch-v12';
+const CACHE = 'kassenbuch-v13';
 const SHELL = [
   './',
   'index.html',

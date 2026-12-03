@@ -115,9 +115,13 @@ function applyOps(base, ops) {
       d.entries = d.entries.filter((e) => e.id !== op.id);
     } else if (op.t === 'reset') {
       d = clone(EMPTY);
+    } else if (op.t === 'edit') {
+      const e = d.entries.find((x) => x.id === op.id);
+      if (e && d.start && ymOf(op.e.date) >= d.start) Object.assign(e, { date: op.e.date, text: op.e.text, ein: op.e.ein, aus: op.e.aus, edited: op.e.edited, editedOn: op.e.editedOn });
     } else if (op.t === 'set') {
       d.firma = op.firma;
-      if (!d.entries.length && op.start) { d.start = op.start; d.betrag = op.betrag; }
+      if (op.start && !d.entries.some((e) => ymOf(e.date) < op.start)) d.start = op.start;
+      if (op.betrag != null && d.start) d.betrag = op.betrag;
     } else if (op.t === 'note') {
       if (op.text) d.notes[op.ym] = op.text; else delete d.notes[op.ym];
     }
@@ -147,6 +151,7 @@ function baseMessage(ops) {
   const op = ops[0];
   const e = op.e;
   if (op.t === 'add') return `Buchung ${dLong(e.date)}: ${e.text} ${e.ein ? '+' + money(e.ein) : '−' + money(e.aus)} € (${DEVICE})`;
+  if (op.t === 'edit') return `Buchung geändert ${dLong(e.date)}: ${e.text} ${e.ein ? '+' + money(e.ein) : '−' + money(e.aus)} € (${DEVICE})`;
   if (op.t === 'del') return `Buchung gelöscht: ${op.beleg ? 'Beleg ' + op.beleg + ', ' : ''}${dLong(op.date)} ${op.text} ${op.betrag} € (${DEVICE})`;
   if (op.t === 'reset') return `${book.title} geleert (${DEVICE})`;
   if (op.t === 'storno') return `${e.text} ${e.ein ? '+' + money(e.ein) : '−' + money(e.aus)} € (${DEVICE})`;
@@ -389,8 +394,12 @@ document.addEventListener('keydown', (e) => {
 for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
 
 // Neue Buchung
+let editId = null;
 function openNew() {
   if (!S.start) { openSet(true); return; }
+  editId = null;
+  $('#eTitle').textContent = 'Buchung eintragen';
+  $('#eSave').textContent = 'Eintragen';
   const t = today();
   $('#eDat').value = ymOf(t) === view ? t : view + '-01';
   $('#eDat').min = S.start + '-01';
@@ -405,6 +414,7 @@ $('#add').addEventListener('click', openNew);
 function belegHint() {
   const d = $('#eDat').value;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { $('#eBel').textContent = ''; return; }
+  if (editId) { $('#eBel').textContent = 'Die Belegnummer richtet sich nach dem Datum und passt sich beim Speichern an.'; return; }
   const same = S.entries.filter((e) => yearOf(e.date) === yearOf(d));
   const nr = same.filter((e) => e.date <= d).length + 1;
   const later = same.some((e) => e.date > d);
@@ -465,6 +475,14 @@ $('#fE').addEventListener('submit', (ev) => {
   else if (!(b > 0)) err = 'Bitte einen Betrag größer 0 eingeben, z. B. 12,50.';
   else if (!t) err = 'Bitte eine Bezeichnung eingeben.';
   if (err) { $('#eErr').textContent = err; return; }
+  if (editId) {
+    const e = { id: editId, date: d, text: t, ein: art === 'ein' ? b : 0, aus: art === 'aus' ? b : 0, edited: Date.now(), editedOn: DEVICE };
+    view = ymOf(d);
+    $('#dE').close();
+    addOp({ t: 'edit', id: editId, e });
+    editId = null;
+    return;
+  }
   const e = { id: newId(), date: d, text: t, beleg: '', ein: art === 'ein' ? b : 0, aus: art === 'aus' ? b : 0, created: Date.now(), device: DEVICE };
   view = ymOf(d);
   $('#dE').close();
@@ -490,6 +508,7 @@ $('#rows').addEventListener('click', (ev) => {
     ['Beleg-Nr.', `${belegMap(S.entries).get(cur.id)} (${yearOf(cur.date)})`],
     ['Erfasst am', new Date(cur.created).toLocaleString('de-AT') + (cur.device ? ` (${cur.device})` : '')],
   ];
+  if (cur.edited) rows.push(['Geändert am', new Date(cur.edited).toLocaleString('de-AT') + (cur.editedOn ? ` (${cur.editedOn})` : '')]);
   $('#sDl').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('#sInfo').textContent = cur.stornoOf
     ? `Gegenbuchung zu „${ref ? ref.text : '?'}“ vom ${ref ? dLong(ref.date) : '?'}.`
@@ -511,6 +530,23 @@ $('#sSto').addEventListener('click', () => {
   addOp({ t: 'storno', e });
 });
 
+$('#sEdit').addEventListener('click', () => {
+  if (!cur) return;
+  $('#dS').close();
+  editId = cur.id;
+  $('#eTitle').textContent = 'Buchung bearbeiten';
+  $('#eSave').textContent = 'Speichern';
+  $('#eDat').value = cur.date;
+  $('#eDat').min = S.start + '-01';
+  $('#fE').art.value = cur.ein ? 'ein' : 'aus';
+  $('#eBet').value = money(cur.ein || cur.aus);
+  $('#eTxt').value = cur.text;
+  $('#eErr').textContent = '';
+  belegHint();
+  renderSug();
+  $('#dE').showModal();
+  $('#eTxt').focus();
+});
 $('#sDel').addEventListener('click', () => {
   if (!delArmed) { delArmed = true; $('#sDel').textContent = 'Wirklich löschen?'; return; }
   $('#dS').close();
@@ -523,10 +559,10 @@ function openSet(first) {
   $('#cFirma').value = S.firma || '';
   $('#cStart').value = S.start || ymOf(today());
   $('#cBet').value = S.start ? money(S.betrag).replace('−', '-') : '';
-  $('#cStart').disabled = has;
-  $('#cBet').disabled = has;
+  $('#cStart').disabled = false;
+  $('#cBet').disabled = false;
   $('#cLock').textContent = has
-    ? 'Erster Monat und Anfangsbestand sind fix, sobald Buchungen erfasst sind.'
+    ? 'Anfangsbestand und erster Monat lassen sich ändern. Der erste Monat kann nicht nach der ältesten Buchung liegen.'
     : first ? book.firstQ : '';
   $('#cErr').textContent = '';
   $('#cReset').textContent = 'Alle Buchungen löschen';
@@ -541,13 +577,13 @@ for (const id of ['#set', '#hFirma', '#hZeit']) $(id).addEventListener('click', 
 $('#fC').addEventListener('submit', (ev) => {
   ev.preventDefault();
   const op = { t: 'set', firma: $('#cFirma').value.trim() };
-  if (!S.entries.length) {
-    const st = $('#cStart').value, raw = $('#cBet').value.trim(), b = raw ? parseMoney(raw) : 0;
-    if (!/^\d{4}-\d{2}$/.test(st)) { $('#cErr').textContent = 'Bitte den ersten Monat wählen.'; return; }
-    if (isNaN(b)) { $('#cErr').textContent = 'Anfangsbestand bitte als Betrag eingeben, z. B. 250,00.'; return; }
-    op.start = st; op.betrag = b;
-    if (view < st) view = st;
-  }
+  const st = $('#cStart').value, raw = $('#cBet').value.trim(), b = raw ? parseMoney(raw) : 0;
+  if (!/^\d{4}-\d{2}$/.test(st)) { $('#cErr').textContent = 'Bitte den ersten Monat wählen.'; return; }
+  if (isNaN(b)) { $('#cErr').textContent = 'Anfangsbestand bitte als Betrag eingeben, z. B. 250,00.'; return; }
+  const oldest = sorted()[0];
+  if (oldest && ymOf(oldest.date) < st) { $('#cErr').textContent = `Es gibt Buchungen vor ${ymName(st)}. Der erste Monat kann höchstens ${ymName(ymOf(oldest.date))} sein.`; return; }
+  op.start = st; op.betrag = b;
+  if (view < st) view = st;
   $('#dC').close();
   addOp(op);
 });

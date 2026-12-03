@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Chakra+Petch:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap">
-  <link rel="stylesheet" href="kassenbuch.css?v=13">
-  <script type="module" src="kassenbuch.js?v=13"></script>
+  <link rel="stylesheet" href="kassenbuch.css?v=14">
+  <script type="module" src="kassenbuch.js?v=14"></script>
 </head>
 <body>
 
@@ -115,12 +115,12 @@
       <div class="foot"><span>Auf einen Monat tippen, um das Blatt zu öffnen.</span></div>
     </div>
     </div>
-    <p class="hint">Auf eine leere Zeile tippen, um eine Buchung einzutragen, auf eine Buchung für Details. Die Buchungen stehen immer nach Datum, die Belegnummern laufen pro Jahr ab 1 fortlaufend mit, auch wenn du etwas nachträgst. Jede Änderung, auch ein Löschen, ist ein Commit mit Zeitstempel und Gerät. <a id="history" href="#" target="_blank" rel="noopener">Verlauf auf GitHub</a></p>
+    <p class="hint">Auf eine leere Zeile tippen, um eine Buchung einzutragen, auf eine Buchung zum Bearbeiten, Stornieren oder Löschen. Die Buchungen stehen immer nach Datum, die Belegnummern laufen pro Jahr ab 1 fortlaufend mit, auch wenn du etwas nachträgst. Jede Änderung, auch ein Löschen, ist ein Commit mit Zeitstempel und Gerät. <a id="history" href="#" target="_blank" rel="noopener">Verlauf auf GitHub</a></p>
   </div>
 
   <dialog id="dE">
     <form id="fE" novalidate>
-      <h2>Buchung eintragen</h2>
+      <h2 id="eTitle">Buchung eintragen</h2>
       <div class="seg" role="radiogroup" aria-label="Art">
         <label><input type="radio" name="art" value="ein"> <span data-l="einS">Einnahme</span></label>
         <label><input type="radio" name="art" value="aus" checked> <span data-l="ausS">Ausgabe</span></label>
@@ -131,7 +131,7 @@
       <label class="fl">Betrag in €<input class="in" id="eBet" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
       <p class="small" id="eBel"></p>
       <p class="err" id="eErr"></p>
-      <div class="row"><button type="button" class="b" data-close>Abbrechen</button><button class="b p">Eintragen</button></div>
+      <div class="row"><button type="button" class="b" data-close>Abbrechen</button><button class="b p" id="eSave">Eintragen</button></div>
     </form>
   </dialog>
 
@@ -140,7 +140,7 @@
       <h2 id="sTit">Buchung</h2>
       <dl class="dl" id="sDl"></dl>
       <p class="small" id="sInfo"></p>
-      <div class="row"><button type="button" class="b w" id="sDel">Löschen</button><button type="button" class="b w" id="sSto">Stornieren</button><button type="button" class="b p" data-close>Schließen</button></div>
+      <div class="row"><button type="button" class="b w" id="sDel">Löschen</button><button type="button" class="b w" id="sSto">Stornieren</button><button type="button" class="b" id="sEdit">Bearbeiten</button><button type="button" class="b p" data-close>Schließen</button></div>
     </div>
   </dialog>
 
